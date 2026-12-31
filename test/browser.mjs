@@ -115,6 +115,7 @@ const prove = {
         const piccoli = await p.$$eval('#app *', a => a.filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14 && parseFloat(getComputedStyle(e).fontSize) > 0).map(e => e.outerHTML.slice(0, 80)));
         assert.deepEqual(piccoli, []);
         await p.fill('#q', i);
+        assert.ok((await p.locator('#x').boundingBox()).height < 50, 'pulsante su una riga');
         const riga = await p.innerText('.tab .r');
         assert.ok([i, '2037', l === 'en' ? '97.94' : '97,94', l === 'en' ? 'Italy' : 'Italia'].every(s => riga.includes(s)), riga);
         const b = p.locator('.apri');
