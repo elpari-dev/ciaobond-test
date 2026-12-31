@@ -14,7 +14,8 @@ a.r:hover{background:#eff3ec;box-shadow:-12px 0 #eff3ec,12px 0 #eff3ec}.r small{
 .cap button span{line-height:inherit}.con-tip span{text-decoration:underline dotted 1.5px;text-underline-offset:4px}
 .cap .tip{display:none;position:absolute;right:0;bottom:calc(100% + 4px);z-index:2;width:max-content;max-width:280px;padding:10px 14px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:400;line-height:1.4;text-align:left}
 .con-tip:hover+.tip,.con-tip:focus-visible+.tip{display:block}
-.found .btn{flex:none;white-space:nowrap}.found #n{max-width:none;font-weight:400}.found #n b{font-weight:600}
+/* Il numero di titoli trovati lo sente solo chi usa un lettore di schermo */
+.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#x{float:right;white-space:nowrap}
 .apri,.altro{display:none}
 .come{margin-bottom:16px;font-size:14px}.come summary{width:fit-content;padding-block:10px;font-weight:600;color:var(--ottanio);cursor:pointer}.come ul{max-width:76ch;margin:0 0 8px;padding-left:20px}.come li{margin-bottom:6px}
 .solo-tel{display:none}
@@ -30,7 +31,7 @@ a.r:hover{background:#eff3ec;box-shadow:-12px 0 #eff3ec,12px 0 #eff3ec}.r small{
 .r{display:block;min-height:0;padding:12px 44px 12px 0}a.r:hover{background:none;box-shadow:none}.r .a{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.r .a b{font-size:17px}.r .a .pr{flex:none}.r .a .na{flex:none}.r .l{font-size:14px;line-height:1.5;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}
 .apri{display:block;position:absolute;top:0;right:0;width:44px;height:56px;padding:0;border:0;border-radius:18px;background:none;cursor:pointer}.apri::before{content:"";position:absolute;top:19px;right:4px;width:10px;height:10px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}.apri[aria-expanded=true]::before{top:26px;transform:rotate(225deg)}
 .altro:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:0;padding:4px 0 16px}.altro dt{font-size:14px}.altro dd{margin:0;font-size:16px;font-weight:600}.altro small{display:block;font-size:14px;font-weight:400}
-.found{flex-wrap:wrap;gap:8px 16px}.found #n{font-size:15px}}
+}
 .avviso-test{max-width:none;margin:0;padding:8px 16px;background:var(--ink);color:#fff;font-size:14px;line-height:1.4;text-align:center}
 .fermi{max-width:none;margin:0;padding:10px 16px;background:#fff;color:#b3122f;border-bottom:1.5px solid #b3122f;font-weight:600;text-align:center}
 .indietro{display:inline-block;padding-block:10px;font-weight:600}.testa h1{overflow-wrap:anywhere}.testa h1:focus{outline:0}
@@ -712,7 +713,7 @@ footer p{max-width:44ch}footer a{color:var(--ink)}
 <tr><td>Austria</td><td>AT0000A1PEF7</td><td>Austria</td><td>EUR</td><td>1.5%</td><td>2 Nov 2086</td><td>45.82</td><td>3.81%</td><td>3.41%</td><td>30 Dec 2026</td></tr>
 <tr><td>Austria</td><td>AT0000A1XML2</td><td>Austria</td><td>EUR</td><td>2.1%</td><td>20 Sept 2117</td><td>56.58</td><td>3.81%</td><td>3.37%</td><td>30 Dec 2026</td></tr>
 <tr><td>Austria</td><td>AT0000A2HLC4</td><td>Austria</td><td>EUR</td><td>0.85%</td><td>30 Jun 2120</td><td>30.96</td><td>3.15%</td><td>2.84%</td><td>30 Dec 2026</td></tr>
-</tbody></table></section></main><footer class="band" id="pie"><p>For information only: not financial advice, nor an invitation to buy. Check the data with your bank before you invest.</p><dl><div><dt>Prices</dt><dd>Market data by Sparcero. Last trades in Milan, on MOT and EuroTLX. Not in real time.</dd></div><div><dt>Bonds</dt><dd>ESMA FIRDS register and Italian Ministry of Economy. We process the data ourselves: these sources have not checked or approved the site.</dd></div><div><dt>Privacy</dt><dd>No account, no cookies, no tracking. We only save the language you choose, in your browser. The site is hosted by GitHub, which records visitors’ IP addresses for security.</dd></div><div><dt>Found a mistake?</dt><dd><a href="https://github.com/elpari-dev/ciaobond-test/issues">Report it on GitHub</a></dd></div></dl></footer><script>
+</tbody></table></section></main><footer class="band" id="pie"><p>For information only: not financial advice, nor an invitation to buy. Check the data with your bank before you invest.</p><dl><div><dt>Prices</dt><dd>Market data by <a href="https://sparcero.com/">Sparcero</a>. Last trades in Milan, on MOT and EuroTLX. Not in real time.</dd></div><div><dt>Bonds</dt><dd>ESMA FIRDS register and Italian Ministry of Economy. We process the data ourselves: these sources have not checked or approved the site.</dd></div><div><dt>Privacy</dt><dd>No account, no cookies, no tracking. We only save the language you choose, in your browser. The site is hosted by GitHub, which records visitors’ IP addresses for security.</dd></div><div><dt>Found a mistake?</dt><dd><a href="https://github.com/elpari-dev/ciaobond-test/issues">Report it on GitHub</a></dd></div></dl></footer><script>
 // Se un file non arriva o si rompe, lo dice e offre di riprovare. I testi stanno qui perche' anche testi.js puo' mancare
 addEventListener('error', function (e) {
   if (window.pronto || (e.target !== window && e.target.tagName !== 'SCRIPT')) return;
@@ -720,4 +721,4 @@ addEventListener('error', function (e) {
   p.innerHTML = (it ? 'Non riusciamo a caricare la pagina completa: ricerca e filtri non funzionano.' : 'We could not load the full page: search and filters are not working.') + ' <button class="btn" onclick="location.reload()">' + (it ? 'Riprova' : 'Try again') + '</button>';
   p.hidden = false;
 }, true);
-</script><script src="testi.js?v=e2eb04ad"></script><script src="dati.js?v=0bba1d7c"></script><script src="prezzi.js?v=6cae6b8e"></script><script src="rendimento.js?v=5d8750ed"></script><script src="cerca.js?v=284a1de5"></script><script src="scheda.js?v=dc966246"></script><script src="mock.js?v=759e60da"></script></body></html>
+</script><script src="testi.js?v=0ab35056"></script><script src="dati.js?v=0bba1d7c"></script><script src="prezzi.js?v=6cae6b8e"></script><script src="rendimento.js?v=5d8750ed"></script><script src="cerca.js?v=284a1de5"></script><script src="scheda.js?v=dc966246"></script><script src="mock.js?v=1722a6d5"></script></body></html>

@@ -84,7 +84,7 @@ const prove = {
     await p.selectOption('#k', 'infl'); await conta(D.filter(x => x.c === 'FR' && x.k === 'infl'), 'Paese e tipo');
     await p.selectOption('#m', '3'); await conta(D.filter(x => x.c === 'FR' && x.k === 'infl' && x.m >= fra(5) && x.m < fra(10)), 'tre filtri');
     await p.fill('#q', '2034'); await conta(D.filter(x => x.i === 'FR001400JI88'), 'tre filtri e ricerca');
-    assert.match(await p.innerText('#n'), /^1 bond · 1 country · Latest prices: /);
+    assert.match(await p.innerText('#n'), /^1 bond$/);
     await p.selectOption('#u', 'GBP'); assert.equal((await isin(p)).length, 0);
     assert.match(await p.innerText('#l'), /No bonds match/);
     await p.click('#x'); await conta(D, 'azzerati');
@@ -95,8 +95,8 @@ const prove = {
   },
   async 'riepilogo, spiegazioni e rendimento'() {
     for (const [l, riepilogo, prezzo, legato] of [
-      ['en', /^(\d+) bonds · \d+ countries · Latest prices: \d+ \w+ \d{4}, not real time · Market data by Sparcero$/, 'Price per 100 of nominal value, excluding accrued interest.', 'Depends on inflation'],
-      ['it', /^(\d+) titoli · \d+ Paesi · Ultimi prezzi: \d+ \w+ \d{4}, non in tempo reale · Market data by Sparcero$/, 'Prezzo per 100 di valore nominale, cedola maturata esclusa.', "Dipende dall'inflazione"]
+      ['en', /^(\d+) bonds$/, 'Price per 100 of nominal value, excluding accrued interest.', 'Depends on inflation'],
+      ['it', /^(\d+) titoli$/, 'Prezzo per 100 di valore nominale, cedola maturata esclusa.', "Dipende dall'inflazione"]
     ]) {
       const p = await apri(1280, l);
       assert.equal(+(await p.innerText('#n')).match(riepilogo)?.[1], TOT);
@@ -106,6 +106,9 @@ const prove = {
       // Nella lista niente orari e niente "Fissa": si scrive solo il tipo di cedola diverso dal normale
       await tutti(p);
       assert.ok(!/\d\d:\d\d|Fixed|Fissa/.test(await p.innerText('#l')));
+      // La citazione della fonte e' una condizione d'uso dei prezzi
+      assert.match(await p.innerText('#pie'), /Market data by Sparcero/);
+      assert.equal(await p.getAttribute('#pie dd a', 'href'), 'https://sparcero.com/');
       assert.equal(await p.isVisible('#come ul'), false);
       await p.focus('#come summary'); await p.keyboard.press('Enter');
       const come = await p.innerText('#come ul');
@@ -132,7 +135,7 @@ const prove = {
           await p.selectOption('#s', s);
           await p.locator('.apri').first().click();
           assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w, `${w} ${l} ${s}`);
-          const fuori = await p.$$eval('#l li *, .found *', a => a.filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.className + e.textContent.slice(0, 40)));
+          const fuori = await p.$$eval('#l li *, #x', a => a.filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.className + e.textContent.slice(0, 40)));
           assert.deepEqual(fuori, []);
         }
         const piccoli = await p.$$eval('#app *', a => a.filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14 && parseFloat(getComputedStyle(e).fontSize) > 0).map(e => e.outerHTML.slice(0, 80)));

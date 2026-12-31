@@ -13,8 +13,8 @@ const T = {
     mat: ['Under 1 year', '1–3 years', '3–5 years', '5–10 years', 'Over 10 years'],
     filters: 'Filters', clear: 'Clear filters', none: 'No bonds match these filters', more: 'Show {n} more',
     sort: 'Sort by', asc: '{k}, ascending', desc: '{k}, descending',
-    found: '{n} bonds', found1: '1 bond', countries: '{n} countries', countries1: '1 country',
-    last: 'Latest prices: {d}, not real time', lastNo: 'No market price available',
+    found: '{n} bonds', found1: '1 bond',
+    last: 'Latest prices: {d}, not real time',
     bond: 'Bond name', coupon: 'Coupon', left: 'Remaining', price: 'Price', yield: 'Gross yield', net: 'Net yield', upd: 'Last updated',
     tipPrice: 'Price per 100 of nominal value, excluding accrued interest.',
     tipYield: 'Yearly return before tax and costs, if you buy at the last traded price and hold to maturity. Indicative, not guaranteed.',
@@ -56,7 +56,7 @@ const T = {
     back: 'All bonds', facts: 'Main facts', perYear: 'Coupon payments a year', none0: 'None', trades: 'Trades in the last 5 market days', range: 'Price range in those days', to: '{a} to {b}',
     example: 'Example: {s} of face value', pay: 'You pay about', payNote: 'Price {p}, plus {a} of interest already accrued', year: 'You receive each year', yearStep: 'At the current rate. It rises later', end: 'You get back at maturity', endOne: 'Including the single coupon', exampleNote: 'Before tax and costs, at the last traded price. Some bonds have a larger minimum purchase.',
     foot: [
-      ['Prices', 'Market data by Sparcero. Last trades in Milan, on MOT and EuroTLX. Not in real time.'],
+      ['Prices', 'Market data by <a href="https://sparcero.com/">Sparcero</a>. Last trades in Milan, on MOT and EuroTLX. Not in real time.'],
       ['Bonds', 'ESMA FIRDS register and Italian Ministry of Economy. We process the data ourselves: these sources have not checked or approved the site.'],
       ['Privacy', 'No account, no cookies, no tracking. We only save the language you choose, in your browser. The site is hosted by GitHub, which records visitors’ IP addresses for security.'],
       ['Found a mistake?', '<a href="https://github.com/elpari-dev/ciaobond-test/issues">Report it on GitHub</a>']
@@ -76,8 +76,8 @@ const T = {
     mat: ['Meno di 1 anno', '1–3 anni', '3–5 anni', '5–10 anni', 'Oltre 10 anni'],
     filters: 'Filtri', clear: 'Togli i filtri', none: 'Nessun titolo con questi filtri', more: 'Mostra altri {n}',
     sort: 'Ordina per', asc: '{k}, crescente', desc: '{k}, decrescente',
-    found: '{n} titoli', found1: '1 titolo', countries: '{n} Paesi', countries1: '1 Paese',
-    last: 'Ultimi prezzi: {d}, non in tempo reale', lastNo: 'Nessun prezzo di mercato disponibile',
+    found: '{n} titoli', found1: '1 titolo',
+    last: 'Ultimi prezzi: {d}, non in tempo reale',
     bond: 'Titolo', coupon: 'Cedola', left: 'Vita residua', price: 'Prezzo', yield: 'Rendimento lordo', net: 'Rendimento netto', upd: 'Aggiornato il',
     tipPrice: 'Prezzo per 100 di valore nominale, cedola maturata esclusa.',
     tipYield: "Quanto rende all'anno, prima di tasse e costi, se compri all'ultimo prezzo scambiato e tieni fino alla scadenza. Indicativo, non garantito.",
@@ -119,7 +119,7 @@ const T = {
     back: 'Tutti i titoli', facts: 'Dati principali', perYear: "Pagamenti della cedola all'anno", none0: 'Nessuno', trades: 'Scambi negli ultimi 5 giorni di Borsa', range: 'Prezzi in quei giorni', to: 'da {a} a {b}',
     example: 'Esempio: {s} di valore nominale', pay: 'Paghi circa', payNote: 'Prezzo {p}, più {a} di cedola già maturata', year: 'Ricevi ogni anno', yearStep: 'Al tasso di adesso. Più avanti sale', end: 'Alla scadenza ti restituiscono', endOne: 'Compresa la cedola unica', exampleNote: "Prima di tasse e costi, all'ultimo prezzo scambiato. Per alcuni titoli l'acquisto minimo è più alto.",
     foot: [
-      ['Prezzi', 'Market data by Sparcero. Ultimi scambi a Milano, su MOT ed EuroTLX. Non in tempo reale.'],
+      ['Prezzi', 'Market data by <a href="https://sparcero.com/">Sparcero</a>. Ultimi scambi a Milano, su MOT ed EuroTLX. Non in tempo reale.'],
       ['Titoli', "Registro FIRDS dell'ESMA e Ministero dell'Economia. I dati sono rielaborati da noi: questi enti non hanno verificato né approvato il sito."],
       ['Privacy', 'Nessun account, nessun cookie, nessun tracciamento. Salviamo solo la lingua che scegli, nel tuo browser. Il sito è ospitato da GitHub, che registra gli indirizzi IP dei visitatori per sicurezza.'],
       ['Hai trovato un errore?', '<a href="https://github.com/elpari-dev/ciaobond-test/issues">Segnalalo su GitHub</a>']

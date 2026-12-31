@@ -129,7 +129,7 @@ function page() {
 <div class="filters cat" id="box"><label>${t.search}<input id="q" type="search" placeholder="${t.ph}"></label><button class="btn" id="f-apri" aria-expanded="false" aria-controls="box">${t.filters}</button>
 ${sel('c', t.country, [['', t.allCountry], ...paesi.map(([c, n]) => [c, `${n} (${c})`])], F.c)}${sel('m', t.maturity, [['', t.allMaturity], ...t.mat.map((n, i) => [String(i), n])], F.m)}${sel('u', t.currency, [['', t.allCurrency], ...valute], F.u)}${sel('k', t.type, [['', t.allType], ...Object.keys(KT).map(k => [k, t[k]])], F.k)}
 ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + ' ↑'], [k + '-1', t[n] + ' ↓']]), S.join(''), 'ord')}</div></section>
-<section class="band"><div class="found"><p id="n" role="status"></p><button class="btn" id="x">${t.clear}</button></div><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section></div><div id="scheda" hidden></div>`;
+<section class="band"><p id="n" class="sr" role="status"></p><button class="btn" id="x">${t.clear}</button><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section></div><div id="scheda" hidden></div>`;
   $('#q').value = F.q;
   $('#q').oninput = e => { F.q = e.target.value; show = 40; lista(); };
   for (const k of 'cmuk') $('#' + k).onchange = e => { F[k] = e.target.value; show = 40; lista(); };
@@ -166,12 +166,8 @@ function riga(x) {
 <dl class="altro" id="${id}"${su ? '' : ' hidden'}><div><dt>${t.coupon}</dt><dd>${ced}${sotto ? `<small>${sotto}</small>` : ''}</dd></div><div><dt>${t.yield}</dt><dd>${y ?? perche(x)}${nota}</dd></div><div><dt>${t.net}</dt><dd>${w ?? '–'}</dd></div><div><dt>${t.left}</dt><dd>${resta(x)}</dd></div><div><dt>${t.currency}</dt><dd>${x.u}</dd></div><div><dt>${t.upd}</dt><dd>${agg || t.na}</dd></div></dl></li>`;
 }
 function lista() {
-  const r = ordina(filtra()), paesi = new Set(r.map(x => x.c)).size,
-    ultimo = r.reduce((a, x) => (x.t && (!a || x.t > a.t) ? x : a), null);
-  $('#n').innerHTML = [
-    `<b>${r.length === 1 ? t.found1 : f(t.found, { n: r.length })}</b>`,
-    ...(r.length ? [paesi === 1 ? t.countries1 : f(t.countries, { n: paesi }), ultimo ? f(t.last, { d: quando(ultimo) }) : t.lastNo, 'Market data by Sparcero'] : [])
-  ].join(' · ');
+  const r = ordina(filtra());
+  $('#n').textContent = r.length === 1 ? t.found1 : f(t.found, { n: r.length });
   indirizzo();
   $('#x').hidden = !Object.values(F).some(Boolean);
   const attivi = [F.c, F.m, F.u, F.k].filter(Boolean).length;
