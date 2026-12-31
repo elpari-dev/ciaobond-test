@@ -123,7 +123,7 @@ function page() {
     valute = [...new Set(vivi.map(x => x.u))].sort((a, b) => quanti(b) - quanti(a)).map(u => [u, u]);
   if (!paesi.some(([c]) => c === F.c)) F.c = '';
   if (!valute.some(([u]) => u === F.u)) F.u = '';
-  $('#app').innerHTML = `<div id="elenco"><section class="band paper testa"><h1>${t.h1}</h1>
+  $('#app').innerHTML = `<div id="elenco"><section class="band paper testa"><h1>${t.h1} <span>${t.h1b}</span></h1>
 <div class="filters cat" id="box"><label>${t.search}<input id="q" type="search" placeholder="${t.ph}"></label><button class="btn" id="f-apri" aria-expanded="false" aria-controls="box">${t.filters}</button>
 ${sel('c', t.country, [['', t.allCountry], ...paesi.map(([c, n]) => [c, `${n} (${c})`])], F.c)}${sel('m', t.maturity, [['', t.allMaturity], ...t.mat.map((n, i) => [String(i), n])], F.m)}${sel('u', t.currency, [['', t.allCurrency], ...valute], F.u)}${sel('k', t.type, [['', t.allType], ...Object.keys(KT).map(k => [k, t[k]])], F.k)}
 ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + ' ↑'], [k + '-1', t[n] + ' ↓']]), S.join(''), 'ord')}</div></section>

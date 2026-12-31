@@ -100,6 +100,8 @@ const prove = {
     ]) {
       const p = await apri(1280, l);
       assert.equal(+(await p.innerText('#n')).match(riepilogo)?.[1], TOT);
+      assert.equal(await p.innerText('h1'), l === 'en' ? 'European government bonds. Made simple.' : 'Titoli di Stato europei. Resi semplici.');
+      assert.equal(await p.$eval('h1 span', e => getComputedStyle(e).color), await p.$eval('.logo b', e => getComputedStyle(e).color));
       assert.equal(await p.innerText('[data-s=y]'), l === 'en' ? 'Gross yield' : 'Rendimento lordo');
       assert.equal(await p.locator('.tab abbr').first().getAttribute('title'), l === 'en' ? 'Italy' : 'Italia');
       assert.ok(await p.$$eval('.tab .solo-pc .flag use', a => a.length === 40 && a.every(u => u.getBBox().width >= 18)), 'bandiere disegnate');
