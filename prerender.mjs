@@ -27,7 +27,6 @@ const righe = [...B].sort((a, b) => a.m.localeCompare(b.m) || a.i.localeCompare(
 });
 const ultimo = B.map(x => x.t || '').sort().at(-1);
 const statico = `<section class="band"><h1>${t.h1}</h1>
-<p>${f(t.sub, { n: B.length, c: new Set(B.map(x => x.c)).size })}</p>
 <p>${t.banner} ${f(t.last, { d: D(ultimo.slice(0, 10)) })}. ${t.tipPrice} ${t.tipYield} Market data by Sparcero.</p>
 <h2>${t.howTitle}</h2><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul>
 <table><thead><tr>${[t.bond, 'ISIN', t.country, t.currency, t.coupon, t.maturity, t.price, t.yield, t.upd].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
