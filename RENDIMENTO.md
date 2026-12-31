@@ -38,7 +38,7 @@ Prima cedola dei titoli nuovi: può essere più corta o più lunga e il dato man
 | Motivo | Perché |
 | --- | --- |
 | Legati all'inflazione, tasso variabile | Le cedole future non sono note |
-| Meno di 90 giorni alla scadenza | Pochi centesimi di prezzo spostano il risultato di interi punti: un titolo norvegese a 48 giorni dava 12,38% |
+| Meno di 30 giorni tra regolamento e scadenza | Un solo centesimo di prezzo sposta molto il risultato: 0,37 punti su un BOT a 10 giorni. Fino a 1 anno si mostra un solo decimale |
 | Prezzo mancante | Nessuno scambio a Milano negli ultimi 30 giorni |
 | Prezzo di più di 7 giorni | Il mercato si è mosso |
 | Gilt vicini allo stacco della cedola | La cedola potrebbe spettare a chi vende |

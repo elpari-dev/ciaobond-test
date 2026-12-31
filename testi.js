@@ -31,10 +31,10 @@ const T = {
       '<b>Coupon frequency</b>: our data does not include it, so we assume each country’s usual rule: two payments a year for Italy and the United Kingdom, one for the others. For Italian retail bonds (BTP Valore, Futura, Più) we use their own schedule.',
       '<b>New bonds</b>: the first coupon can be shorter or longer than usual. We treat it as regular.',
       '<b>Currency</b>: for bonds in GBP, NOK or CHF, exchange-rate gains and losses are not included.',
-      '<b>Not calculated</b>: inflation-linked and floating-rate bonds, maturities under 3 months, bonds without a recent price and gilts close to a coupon date.'
+      '<b>Not calculated</b>: inflation-linked and floating-rate bonds, maturities under 1 month, bonds without a recent price and gilts close to a coupon date.'
     ],
     na: 'Not available',
-    noYield: { short: 'Under 3\u00a0months', inflation: 'Depends on inflation', floating: 'Depends on rates', price: 'Not available', old: 'Price too old', terms: 'Not available', exdiv: 'Not available' },
+    noYield: { short: 'Under 1\u00a0month', inflation: 'Depends on inflation', floating: 'Depends on rates', price: 'Not available', old: 'Price too old', terms: 'Not available', exdiv: 'Not available' },
     fixed: 'Fixed', step: 'Step-up', stepz: 'Step-up, then {z}%', infl: 'Inflation-linked', float: 'Floating', floatn: 'Floating, resets every 6 months',
     zero: 'Zero coupon', single: 'One payment at maturity', tot: '{r}% in total', nocoupon: 'No', plus: '{r}% + inflation', plusInfl: '+ inflation',
     matures: 'Matures {d}', details: 'Details of {b}',
@@ -48,7 +48,7 @@ const T = {
       fx: 'This bond pays in {u}. If the exchange rate moves, your return in euros changes too.'
     },
     whyNo: {
-      short: 'It matures in less than 3 months: a yearly yield would be misleading.', inflation: 'Future payments depend on inflation, which nobody knows yet.',
+      short: 'It matures in less than a month: a yearly yield would be misleading.', inflation: 'Future payments depend on inflation, which nobody knows yet.',
       floating: 'Future coupons depend on market rates, which nobody knows yet.', price: 'We have no recent trade in Milan for this bond.',
       old: 'The last trade is more than 7 days old: a yield based on it could be misleading.', terms: 'We do not have all the terms of this bond.',
       exdiv: 'It is close to a coupon date, and the next coupon may go to the seller.'
@@ -94,10 +94,10 @@ const T = {
       '<b>Frequenza delle cedole</b>: nei nostri dati non c’è, quindi presumiamo la regola abituale di ogni Stato: due pagamenti l’anno per Italia e Regno Unito, uno per gli altri. Per i titoli italiani per risparmiatori (BTP Valore, Futura, Più) usiamo il loro calendario.',
       '<b>Titoli nuovi</b>: la prima cedola può essere più corta o più lunga del normale. La trattiamo come regolare.',
       '<b>Valuta</b>: per i titoli in GBP, NOK o CHF non sono compresi guadagni e perdite sul cambio.',
-      "<b>Non si calcola</b>: titoli legati all'inflazione o a tasso variabile, scadenze sotto i 3 mesi, titoli senza un prezzo recente e Gilt vicini allo stacco della cedola."
+      "<b>Non si calcola</b>: titoli legati all'inflazione o a tasso variabile, scadenze sotto 1 mese, titoli senza un prezzo recente e Gilt vicini allo stacco della cedola."
     ],
     na: 'Non disponibile',
-    noYield: { short: 'Meno di 3\u00a0mesi', inflation: "Dipende dall'inflazione", floating: 'Dipende dai tassi', price: 'Non disponibile', old: 'Prezzo troppo vecchio', terms: 'Non disponibile', exdiv: 'Non disponibile' },
+    noYield: { short: 'Meno di 1\u00a0mese', inflation: "Dipende dall'inflazione", floating: 'Dipende dai tassi', price: 'Non disponibile', old: 'Prezzo troppo vecchio', terms: 'Non disponibile', exdiv: 'Non disponibile' },
     fixed: 'Fissa', step: 'Crescente', stepz: 'Crescente, poi {z}%', infl: "Legata all'inflazione", float: 'Variabile', floatn: 'Variabile, cambia ogni 6 mesi',
     zero: 'Senza cedola', single: 'Tutta alla scadenza', tot: '{r}% in tutto', nocoupon: 'No', plus: '{r}% + inflazione', plusInfl: '+ inflazione',
     matures: 'Scade il {d}', details: 'Dettagli di {b}',
@@ -111,7 +111,7 @@ const T = {
       fx: 'Questo titolo paga in {u}. Se il cambio si muove, cambia anche quanto ti rende in euro.'
     },
     whyNo: {
-      short: 'Scade tra meno di 3 mesi: un rendimento annuo sarebbe fuorviante.', inflation: "I pagamenti futuri dipendono dall'inflazione, che nessuno conosce ancora.",
+      short: 'Scade tra meno di un mese: un rendimento annuo sarebbe fuorviante.', inflation: "I pagamenti futuri dipendono dall'inflazione, che nessuno conosce ancora.",
       floating: 'Le cedole future dipendono dai tassi di mercato, che nessuno conosce ancora.', price: 'Non abbiamo scambi recenti a Milano per questo titolo.',
       old: "L'ultimo scambio ha più di 7 giorni: un rendimento calcolato su quel prezzo potrebbe essere fuorviante.", terms: 'Non abbiamo tutte le condizioni di questo titolo.',
       exdiv: 'È vicino allo stacco della cedola, e la prossima potrebbe spettare a chi vende.'

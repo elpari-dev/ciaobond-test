@@ -149,6 +149,8 @@ ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + '
   vista();
 }
 const paese = x => `<abbr title="${C.of(x.c)}">${x.c}</abbr><svg class="flag" aria-hidden="true"><use href="#flag-${x.c}"/></svg>`;
+/** Rendimento assente: un trattino, il motivo passando il mouse o con il lettore di schermo */
+const vuoto = x => `<span class="na" role="img" title="${perche(x)}" aria-label="${perche(x)}">–</span>`;
 const no = (s = t.na) => `<span class="na">${s}</span>`;
 function riga(x) {
   const n = nome(x), scade = D.format(new Date(x.m)), y = rende(x), w = rende(x, 'w'), agg = x.t && quando(x), id = 'd-' + x.i, su = aperti.has(x.i);
@@ -158,7 +160,7 @@ function riga(x) {
   // La cedola fissa e' il caso normale: si scrive solo quando e' di un altro tipo
   const [ced, sotto] = x.r === null ? [t.na, t[x.k]] : x.k === 'infl' ? [N.format(x.r) + '%', t.plusInfl] : [cedola(x), { step: t.step, float: t.float, single: t.single }[x.k]];
   return `<li><a class="r" href="#${x.i}">
-<span class="n solo-pc"><b>${n}</b><small>${x.i}</small></span><span class="solo-pc">${paese(x)}${x.u === 'EUR' ? '' : `<small class="val">${x.u}</small>`}</span><span class="cu solo-pc">${x.u}</span><span class="solo-pc">${ced}${sotto ? `<small>${sotto}</small>` : ''}</span><span class="solo-pc data">${scade}<small>${resta(x)}</small></span><span class="p solo-pc">${x.p ? P.format(x.p) : no('–')}</span><span class="p y solo-pc">${y ? y + nota : no(perche(x))}</span><span class="p w solo-pc${x.dubbio ? ' dubbio' : ''}">${w ? `<b>${w}</b>` : no('–')}</span><span class="p solo-pc data">${agg || no('–')}</span>
+<span class="n solo-pc"><b>${n}</b><small>${x.i}</small></span><span class="solo-pc">${paese(x)}${x.u === 'EUR' ? '' : `<small class="val">${x.u}</small>`}</span><span class="cu solo-pc">${x.u}</span><span class="solo-pc">${ced}${sotto ? `<small>${sotto}</small>` : ''}</span><span class="solo-pc data">${scade}<small>${resta(x)}</small></span><span class="p solo-pc">${x.p ? P.format(x.p) : no('–')}</span><span class="p y solo-pc">${y ? y + nota : vuoto(x)}</span><span class="p w solo-pc${x.dubbio ? ' dubbio' : ''}">${w ? `<b>${w}</b>` : vuoto(x)}</span><span class="p solo-pc data">${agg || no('–')}</span>
 <span class="solo-tel"><span class="a"><b>${n}</b>${x.p ? `<b class="pr">${P.format(x.p)}</b>` : no()}</span><span class="l"><span>${paese(x)}${x.u === 'EUR' ? '' : ' · ' + x.u} · ${x.i}</span></span><span class="l"><span>${f(t.matures, { d: scade })}</span>${extra ? `<b>${extra}</b>` : vecchio(x) ? `<span>${fa(x)}</span>` : ''}</span>${'yw'.includes(S[0]) && nota ? `<span class="l"><span></span><span>${t.unsure}</span></span>` : ''}</span></a>
 <button class="apri" data-i="${x.i}" aria-expanded="${su}" aria-controls="${id}" aria-label="${f(t.details, { b: n })}"></button>
 <dl class="altro" id="${id}"${su ? '' : ' hidden'}><div><dt>${t.coupon}</dt><dd>${ced}${sotto ? `<small>${sotto}</small>` : ''}</dd></div><div><dt>${t.yield}</dt><dd>${y ?? perche(x)}${nota}</dd></div><div><dt>${t.net}</dt><dd>${w ?? '–'}</dd></div><div><dt>${t.left}</dt><dd>${resta(x)}</dd></div><div><dt>${t.currency}</dt><dd>${x.u}</dd></div><div><dt>${t.upd}</dt><dd>${agg || t.na}</dd></div></dl></li>`;

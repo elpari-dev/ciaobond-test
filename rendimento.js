@@ -7,7 +7,7 @@ const RENDIMENTO = (() => {
   // Cedole l'anno per i titoli di ogni Stato. x.f, se c'e', vale di piu' (BTP Valore, Futura, Piu').
   const FREQ = { AT: 1, BE: 1, DE: 1, ES: 1, FI: 1, FR: 1, GR: 1, IE: 1, NL: 1, PT: 1, SI: 1, NO: 1, IT: 2, GB: 2 };
   const G360 = new Set(['NOK', 'CHF']); // giorni 30/360; tutti gli altri effettivi/effettivi
-  const MINIMO = 90; // giorni. Piu' vicino alla scadenza pochi centesimi di prezzo cambiano il risultato di interi punti
+  const MINIMO = 30; // giorni dal regolamento. Piu' vicino alla scadenza un solo centesimo di prezzo sposta il risultato di decimi di punto
   const TASSA = 0.125; // imposta italiana sui titoli di Stato: vale anche per gli esteri di questa lista
   const STACCO_GB = 13; // i Gilt staccano la cedola 7 giorni lavorativi prima: vicino alla data non si calcola
 

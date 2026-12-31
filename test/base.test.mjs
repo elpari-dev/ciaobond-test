@@ -45,7 +45,8 @@ test('senza dati certi non da\' un numero', () => {
   assert.deepEqual(R.lordo(x({ r: null })), { no: 'terms' });
   assert.deepEqual(R.lordo(x({ c: 'PL' })), { no: 'terms' });
   assert.deepEqual(R.lordo(x({ k: 'step' })), { no: 'terms' });
-  assert.deepEqual(R.lordo(x({ m: '2027-02-17' })), { no: 'short' });
+  assert.deepEqual(R.lordo(x({ m: '2027-01-29' })), { no: 'short' });
+  assert.ok('y' in R.lordo(x({ m: '2027-01-30' })));
   assert.deepEqual(R.lordo(x({ c: 'GB', u: 'GBP', m: '2030-01-07' })), { no: 'exdiv' });
 });
 test('dati: rendimenti plausibili, titoli unici, indicizzati riconosciuti', () => {

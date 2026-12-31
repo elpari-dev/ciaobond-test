@@ -120,7 +120,7 @@ const prove = {
       await p.keyboard.press('Enter');
       assert.equal(await p.evaluate(() => document.activeElement.dataset.s), 'y');
       await p.selectOption('#k', 'infl');
-      assert.ok((await p.$$eval('.tab .y', a => a.map(x => x.textContent))).every(x => x === legato));
+      assert.ok((await p.$$eval('.tab .p.y, .tab .p.w', a => a.map(x => x.textContent + x.firstElementChild.title))).every(x => x === '–' + legato));
       assert.deepEqual(p.errori, []);
     }
   },
