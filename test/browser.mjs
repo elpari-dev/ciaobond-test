@@ -44,14 +44,14 @@ const prove = {
   async 'ordinamento: ogni colonna, due direzioni, mancanti sempre in fondo'() {
     for (const lang of ['en', 'it']) {
       const p = await apri(1280, lang), D = new Map((await dati(p)).map(x => [x.i, x]));
-      const val = { c: x => x.c, u: x => x.u, r: x => (x.k === 'single' ? x.r / 5 : x.r), m: x => Date.parse(x.m), p: x => x.p, y: x => x.y, w: x => x.w, t: x => (x.t ? Date.parse(x.t.slice(0, 10)) : null) };
+      const val = { c: x => x.c, u: x => x.u, r: x => (x.k === 'single' ? x.r / 5 : x.r), m: x => Date.parse(x.m), p: x => x.p, y: x => x.y, t: x => (x.t ? Date.parse(x.t.slice(0, 10)) : null) };
       for (const [k, v] of Object.entries(val))
         for (const verso of [1, -1]) {
           await p.click(`[data-s=${k}]`);
           assert.equal(await p.locator('[data-verso]').getAttribute('data-verso'), verso > 0 ? 'su' : 'giu');
           const ordine = (await tutti(p)).map(i => D.get(i)), l = ordine.map(v), pieni = l.filter(x => x !== null),
-            incerti = 'yw'.includes(k) ? ordine.map((x, i) => (x.dubbio ? i : -1)).filter(i => i >= 0) : [];
-          if ('yw'.includes(k)) assert.deepEqual(incerti, incerti.map((_, i) => pieni.length - incerti.length + i), 'prezzi incerti dopo gli altri');
+            incerti = k === 'y' ? ordine.map((x, i) => (x.dubbio ? i : -1)).filter(i => i >= 0) : [];
+          if (k === 'y') assert.deepEqual(incerti, incerti.map((_, i) => pieni.length - incerti.length + i), 'prezzi incerti dopo gli altri');
           assert.equal(l.length, TOT);
           assert.ok(l.slice(pieni.length).every(x => x === null), k + ': mancanti in fondo');
           for (let i = 1; i < pieni.length; i++) {
@@ -100,7 +100,7 @@ const prove = {
     ]) {
       const p = await apri(1280, l);
       assert.equal(+(await p.innerText('#n')).match(riepilogo)?.[1], TOT);
-      assert.deepEqual(await p.locator('[data-s=y], [data-s=w]').allInnerTexts(), l === 'en' ? ['Gross yield', 'Net yield'] : ['Rendimento lordo', 'Rendimento netto']);
+      assert.equal(await p.innerText('[data-s=y]'), l === 'en' ? 'Gross yield' : 'Rendimento lordo');
       assert.equal(await p.locator('.tab abbr').first().getAttribute('title'), l === 'en' ? 'Italy' : 'Italia');
       assert.ok(await p.$$eval('.tab .solo-pc .flag use', a => a.length === 40 && a.every(u => u.getBBox().width >= 18)), 'bandiere disegnate');
       // Nella lista niente orari e niente "Fissa": si scrive solo il tipo di cedola diverso dal normale
@@ -123,7 +123,7 @@ const prove = {
       await p.keyboard.press('Enter');
       assert.equal(await p.evaluate(() => document.activeElement.dataset.s), 'y');
       await p.selectOption('#k', 'infl');
-      assert.ok((await p.$$eval('.tab .p.y, .tab .p.w', a => a.map(x => x.textContent + x.firstElementChild.title))).every(x => x === '–' + legato));
+      assert.ok((await p.$$eval('.tab .p.y', a => a.map(x => x.textContent + x.firstElementChild.title))).every(x => x === '–' + legato));
       assert.deepEqual(p.errori, []);
     }
   },
@@ -151,7 +151,7 @@ const prove = {
         assert.equal(await p.isVisible('.altro'), false);
         await b.focus(); await p.keyboard.press('Enter');
         assert.equal(await b.getAttribute('aria-expanded'), 'true');
-        assert.match(await p.innerText('.altro'), l === 'en' ? /4%[\s\S]*\d\.\d\d%[\s\S]*\d\.\d\d%[\s\S]*EUR[\s\S]*\d{4}/ : /4%[\s\S]*\d,\d\d%[\s\S]*\d,\d\d%[\s\S]*EUR[\s\S]*\d{4}/);
+        assert.match(await p.innerText('.altro'), l === 'en' ? /4%[\s\S]*\d\.\d\d%[\s\S]*EUR[\s\S]*\d{4}/ : /4%[\s\S]*\d,\d\d%[\s\S]*EUR[\s\S]*\d{4}/);
         if (w <= 600) await p.click('#f-apri');
         assert.ok(await p.isVisible('#m'));
         assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w);
@@ -217,7 +217,7 @@ const prove = {
     const p = await apri(1280, 'en', { coda: '#IT0003934657' });
     const x = (await dati(p)).find(b => b.i === 'IT0003934657'), testo = await p.innerText('#scheda');
     const soldi = v => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(v);
-    for (const s of [soldi((x.p + x.rateo) * 10), soldi(40), soldi(1000), x.y.toFixed(2) + '%', x.w.toFixed(2) + '%']) assert.ok(testo.includes(s), s);
+    for (const s of [soldi((x.p + x.rateo) * 10), soldi(40), soldi(1000), x.y.toFixed(2) + '%']) assert.ok(testo.includes(s), s);
   },
   async 'lingua e filtri: dal browser, ricordati, nell\'indirizzo'() {
     for (const [locale, l] of [['it-IT', 'it'], ['de-DE', 'en'], ['en-US', 'en']]) assert.equal(await (await apri(1280, '', { locale })).getAttribute('html', 'lang'), l);

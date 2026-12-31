@@ -1,4 +1,4 @@
-// Rendimento lordo e netto a scadenza (YTM), isolato dal resto: riceve un titolo di dati.js, non tocca la pagina.
+// Rendimento lordo a scadenza (YTM), isolato dal resto: riceve un titolo di dati.js, non tocca la pagina.
 // Metodo, ipotesi e limiti: vedi RENDIMENTO.md. Se manca un dato non stima: restituisce il motivo.
 const RENDIMENTO = (() => {
   const DAY = 864e5,
@@ -8,7 +8,6 @@ const RENDIMENTO = (() => {
   const FREQ = { AT: 1, BE: 1, DE: 1, ES: 1, FI: 1, FR: 1, GR: 1, IE: 1, NL: 1, PT: 1, SI: 1, NO: 1, IT: 2, GB: 2 };
   const G360 = new Set(['NOK', 'CHF']); // giorni 30/360; tutti gli altri effettivi/effettivi
   const MINIMO = 30; // giorni dal regolamento. Piu' vicino alla scadenza un solo centesimo di prezzo sposta il risultato di decimi di punto
-  const TASSA = 0.125; // imposta italiana sui titoli di Stato: vale anche per gli esteri di questa lista
   const STACCO_GB = 13; // i Gilt staccano la cedola 7 giorni lavorativi prima: vicino alla data non si calcola
 
   function shift(s, mesi) {
@@ -54,7 +53,7 @@ const RENDIMENTO = (() => {
 
   const cedoleAnno = x => (['zero', 'single'].includes(x.k) ? 0 : (x.f ?? FREQ[x.c] ?? 0));
 
-  /** { y: % annua lorda, w: % annua netta, rateo } oppure { no: 'price' | 'inflation' | 'floating' | 'terms' | 'short' | 'exdiv' } */
+  /** { y: % annua lorda, rateo } oppure { no: 'price' | 'inflation' | 'floating' | 'terms' | 'short' | 'exdiv' } */
   function lordo(x) {
     if (x.k === 'infl') return { no: 'inflation' };
     if (x.k === 'float') return { no: 'floating' };
@@ -82,10 +81,8 @@ const RENDIMENTO = (() => {
       if (!x.s) return { no: 'terms' };
       rateo = (x.r * (s - day(x.s))) / (fine - day(x.s));
     }
-    // Netto: imposta su cedole, rateo e guadagno di chi compra sotto 100. Chi paga piu' di 100 non recupera nulla
-    const rende = (tassa, finale) => tasso(x.p + rateo * (1 - tassa), date.map((_, i) => [(manca + i) / f, cedola(i) * (1 - tassa) + (i === ultimo ? finale : 0)])),
-      y = rende(0, 100), w = rende(TASSA, 100 - TASSA * Math.max(0, 100 - x.p));
-    return y === null || w === null ? { no: 'terms' } : { y: y * 100, w: w * 100, rateo };
+    const y = tasso(x.p + rateo, date.map((_, i) => [(manca + i) / f, cedola(i) + (i === ultimo ? 100 : 0)]));
+    return y === null ? { no: 'terms' } : { y: y * 100, rateo };
   }
 
   // Quanto fidarsi del prezzo. Soglie provate su 95 schede di Borsa Italiana del 30/12/2026: vedi RENDIMENTO.md
@@ -101,7 +98,7 @@ const RENDIMENTO = (() => {
     const o = [...l].sort((a, b) => a - b), m = o.length >> 1;
     return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
   };
-  /** Per ogni titolo { y, w, rateo, dubbio?: 'gr2012' | 'few' | 'wide' | 'off' } oppure { no }. x.q = [scambi, minimo, massimo] */
+  /** Per ogni titolo { y, rateo, dubbio?: 'gr2012' | 'few' | 'wide' | 'off' } oppure { no }. x.q = [scambi, minimo, massimo] */
   function valuta(titoli, oggi) {
     const esiti = new Map(titoli.map(x => [x, x.p && day(oggi) - day(x.t.slice(0, 10)) > VECCHIO && !['infl', 'float'].includes(x.k) ? { no: 'old' } : lordo(x)])),
       l = titoli.filter(x => 'y' in esiti.get(x)).map(x => ({ x, e: esiti.get(x), anni: (day(x.m) - day(oggi)) / 365.25 }));

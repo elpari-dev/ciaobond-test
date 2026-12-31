@@ -22,15 +22,15 @@ const cedola = x =>
   : `${N.format(x.r)}%` + (x.k === 'fixed' ? '' : ` (${x.k === 'step' ? f(t.stepz, { z: N.format(x.z) }) : t[x.k]})`);
 const righe = [...B].sort((a, b) => a.m.localeCompare(b.m) || a.i.localeCompare(b.i)).map(x => {
   if (!t[x.k]) throw new Error(`${x.i}: tipo ${x.k} sconosciuto`);
-  const { y, w, no, dubbio } = esiti.get(x), meno = Date.parse(x.m) - Date.parse(PREZZI.giorno) < 365.25 * 864e5;
-  return `<tr><td>${[x.n, x.i, C.of(x.c), x.u, cedola(x), D(x.m), x.p ? P.format(x.p) : t.na, y === undefined ? t.noYield[no] : (meno ? Y1 : Y).format(y) + '%' + (dubbio ? ` (${t.unsure})` : ''), w === undefined ? '–' : (meno ? Y1 : Y).format(w) + '%', x.t ? D(x.t.slice(0, 10)) : t.na].join('</td><td>')}</td></tr>`;
+  const { y, no, dubbio } = esiti.get(x), meno = Date.parse(x.m) - Date.parse(PREZZI.giorno) < 365.25 * 864e5;
+  return `<tr><td>${[x.n, x.i, C.of(x.c), x.u, cedola(x), D(x.m), x.p ? P.format(x.p) : t.na, y === undefined ? t.noYield[no] : (meno ? Y1 : Y).format(y) + '%' + (dubbio ? ` (${t.unsure})` : ''), x.t ? D(x.t.slice(0, 10)) : t.na].join('</td><td>')}</td></tr>`;
 });
 const ultimo = B.map(x => x.t || '').sort().at(-1);
 const statico = `<section class="band"><h1>${t.h1}</h1>
 <p>${f(t.sub, { n: B.length, c: new Set(B.map(x => x.c)).size })}</p>
-<p>${t.banner} ${f(t.last, { d: D(ultimo.slice(0, 10)) })}. ${t.tipPrice} ${t.tipYield} ${t.tipNet} Market data by Sparcero.</p>
+<p>${t.banner} ${f(t.last, { d: D(ultimo.slice(0, 10)) })}. ${t.tipPrice} ${t.tipYield} Market data by Sparcero.</p>
 <h2>${t.howTitle}</h2><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul>
-<table><thead><tr>${[t.bond, 'ISIN', t.country, t.currency, t.coupon, t.maturity, t.price, t.yield, t.net, t.upd].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+<table><thead><tr>${[t.bond, 'ISIN', t.country, t.currency, t.coupon, t.maturity, t.price, t.yield, t.upd].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
 ${righe.join('\n')}
 </tbody></table></section>`;
 const html = leggi('index.html'), re = /<main id="app">[\s\S]*?<\/main>/, pie = /(<footer[^>]*id="pie">)[\s\S]*?<\/footer>/;
