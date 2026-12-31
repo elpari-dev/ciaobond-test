@@ -44,7 +44,7 @@ const prove = {
   async 'ordinamento: ogni colonna, due direzioni, mancanti sempre in fondo'() {
     for (const lang of ['en', 'it']) {
       const p = await apri(1280, lang), D = new Map((await dati(p)).map(x => [x.i, x]));
-      const val = { c: x => x.paese, u: x => x.u, r: x => (x.k === 'single' ? x.r / 5 : x.r), m: x => Date.parse(x.m), p: x => x.p, y: x => x.y, w: x => x.w, t: x => (x.t ? Date.parse(x.t.slice(0, 10)) : null) };
+      const val = { c: x => x.c, u: x => x.u, r: x => (x.k === 'single' ? x.r / 5 : x.r), m: x => Date.parse(x.m), p: x => x.p, y: x => x.y, w: x => x.w, t: x => (x.t ? Date.parse(x.t.slice(0, 10)) : null) };
       for (const [k, v] of Object.entries(val))
         for (const verso of [1, -1]) {
           await p.click(`[data-s=${k}]`);
@@ -101,6 +101,7 @@ const prove = {
       const p = await apri(1280, l);
       assert.equal(+(await p.innerText('#n')).match(riepilogo)?.[1], TOT);
       assert.deepEqual(await p.locator('[data-s=y], [data-s=w]').allInnerTexts(), l === 'en' ? ['Gross yield', 'Net yield'] : ['Rendimento lordo', 'Rendimento netto']);
+      assert.equal(await p.locator('.tab abbr').first().getAttribute('title'), l === 'en' ? 'Italy' : 'Italia');
       // Nella lista niente orari e niente "Fissa": si scrive solo il tipo di cedola diverso dal normale
       await tutti(p);
       assert.ok(!/\d\d:\d\d|Fixed|Fissa/.test(await p.innerText('#l')));
@@ -141,7 +142,7 @@ const prove = {
         assert.ok(await p.isVisible('#come ul'));
         assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w);
         const riga = await p.innerText('.tab .r');
-        assert.ok([i, '2037', new Intl.NumberFormat(l === 'en' ? 'en-GB' : 'it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(PREZZI.p[i][0]), l === 'en' ? 'Italy' : 'Italia'].every(s => riga.includes(s)), riga);
+        assert.ok([i, '2037', new Intl.NumberFormat(l === 'en' ? 'en-GB' : 'it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(PREZZI.p[i][0]), 'IT ·'].every(s => riga.includes(s)), riga);
         const b = p.locator('.apri');
         assert.equal(await p.isVisible('.altro'), false);
         await b.focus(); await p.keyboard.press('Enter');

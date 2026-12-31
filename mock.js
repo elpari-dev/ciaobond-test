@@ -66,7 +66,7 @@ const quando = x => D.format(new Date(x.t.slice(0, 10)));
 // Colonne: valore da ordinare e chiave del nome. null va sempre in fondo, in tutte e due le direzioni.
 const COL = {
   n: ['bond', nome],
-  c: ['country', x => C.of(x.c)],
+  c: ['country', x => x.c], // nella lista si legge il codice ISO, quindi si ordina per codice
   u: ['currency', x => x.u],
   r: ['coupon', x => (x.k === 'single' ? x.r / 5 : x.r)], // la cedola unica copre cinque anni
   m: ['maturity', x => day(x.m)],
@@ -127,7 +127,7 @@ function page() {
   if (!valute.some(([u]) => u === F.u)) F.u = '';
   $('#app').innerHTML = `<div id="elenco"><section class="band paper testa"><h1>${t.h1}</h1><p>${f(t.sub, { n: vivi.length, c: paesi.length })}</p>
 <div class="filters cat" id="box"><label>${t.search}<input id="q" type="search" placeholder="${t.ph}"></label><button class="btn" id="f-apri" aria-expanded="false" aria-controls="box">${t.filters}</button>
-${sel('c', t.country, [['', t.allCountry], ...paesi], F.c)}${sel('m', t.maturity, [['', t.allMaturity], ...t.mat.map((n, i) => [String(i), n])], F.m)}${sel('u', t.currency, [['', t.allCurrency], ...valute], F.u)}${sel('k', t.type, [['', t.allType], ...Object.keys(KT).map(k => [k, t[k]])], F.k)}
+${sel('c', t.country, [['', t.allCountry], ...paesi.map(([c, n]) => [c, `${n} (${c})`])], F.c)}${sel('m', t.maturity, [['', t.allMaturity], ...t.mat.map((n, i) => [String(i), n])], F.m)}${sel('u', t.currency, [['', t.allCurrency], ...valute], F.u)}${sel('k', t.type, [['', t.allType], ...Object.keys(KT).map(k => [k, t[k]])], F.k)}
 ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + ' ↑'], [k + '-1', t[n] + ' ↓']]), S.join(''), 'ord')}</div></section>
 <section class="band"><div class="found"><p id="n" role="status"></p><button class="btn" id="x">${t.clear}</button></div><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section></div><div id="scheda" hidden></div>`;
   $('#q').value = F.q;
@@ -148,6 +148,7 @@ ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + '
   lista();
   vista();
 }
+const paese = x => `<abbr title="${C.of(x.c)}">${x.c}</abbr>`;
 const no = (s = t.na) => `<span class="na">${s}</span>`;
 function riga(x) {
   const n = nome(x), scade = D.format(new Date(x.m)), y = rende(x), w = rende(x, 'w'), agg = x.t && quando(x), id = 'd-' + x.i, su = aperti.has(x.i);
@@ -157,8 +158,8 @@ function riga(x) {
   // La cedola fissa e' il caso normale: si scrive solo quando e' di un altro tipo
   const [ced, sotto] = x.r === null ? [t.na, t[x.k]] : x.k === 'infl' ? [N.format(x.r) + '%', t.plusInfl] : [cedola(x), { step: t.step, float: t.float, single: t.single }[x.k]];
   return `<li><a class="r" href="#${x.i}">
-<span class="n solo-pc"><b>${n}</b><small>${x.i}</small></span><span class="solo-pc">${C.of(x.c)}${x.u === 'EUR' ? '' : `<small class="val">${x.u}</small>`}</span><span class="cu solo-pc">${x.u}</span><span class="solo-pc">${ced}${sotto ? `<small>${sotto}</small>` : ''}</span><span class="solo-pc data">${scade}<small>${resta(x)}</small></span><span class="p solo-pc">${x.p ? P.format(x.p) : no('–')}</span><span class="p y solo-pc">${y ? y + nota : no(perche(x))}</span><span class="p w solo-pc${x.dubbio ? ' dubbio' : ''}">${w ? `<b>${w}</b>` : no('–')}</span><span class="p solo-pc data">${agg || no('–')}</span>
-<span class="solo-tel"><span class="a"><b>${n}</b>${x.p ? `<b class="pr">${P.format(x.p)}</b>` : no()}</span><span class="l">${C.of(x.c)}${x.u === 'EUR' ? '' : ' · ' + x.u} · ${x.i}</span><span class="l"><span>${f(t.matures, { d: scade })}</span>${extra ? `<b>${extra}</b>` : vecchio(x) ? `<span>${fa(x)}</span>` : ''}</span>${'yw'.includes(S[0]) && nota ? `<span class="l"><span></span><span>${t.unsure}</span></span>` : ''}</span></a>
+<span class="n solo-pc"><b>${n}</b><small>${x.i}</small></span><span class="solo-pc">${paese(x)}${x.u === 'EUR' ? '' : `<small class="val">${x.u}</small>`}</span><span class="cu solo-pc">${x.u}</span><span class="solo-pc">${ced}${sotto ? `<small>${sotto}</small>` : ''}</span><span class="solo-pc data">${scade}<small>${resta(x)}</small></span><span class="p solo-pc">${x.p ? P.format(x.p) : no('–')}</span><span class="p y solo-pc">${y ? y + nota : no(perche(x))}</span><span class="p w solo-pc${x.dubbio ? ' dubbio' : ''}">${w ? `<b>${w}</b>` : no('–')}</span><span class="p solo-pc data">${agg || no('–')}</span>
+<span class="solo-tel"><span class="a"><b>${n}</b>${x.p ? `<b class="pr">${P.format(x.p)}</b>` : no()}</span><span class="l"><span>${paese(x)}${x.u === 'EUR' ? '' : ' · ' + x.u} · ${x.i}</span></span><span class="l"><span>${f(t.matures, { d: scade })}</span>${extra ? `<b>${extra}</b>` : vecchio(x) ? `<span>${fa(x)}</span>` : ''}</span>${'yw'.includes(S[0]) && nota ? `<span class="l"><span></span><span>${t.unsure}</span></span>` : ''}</span></a>
 <button class="apri" data-i="${x.i}" aria-expanded="${su}" aria-controls="${id}" aria-label="${f(t.details, { b: n })}"></button>
 <dl class="altro" id="${id}"${su ? '' : ' hidden'}><div><dt>${t.coupon}</dt><dd>${ced}${sotto ? `<small>${sotto}</small>` : ''}</dd></div><div><dt>${t.yield}</dt><dd>${y ?? perche(x)}${nota}</dd></div><div><dt>${t.net}</dt><dd>${w ?? '–'}</dd></div><div><dt>${t.left}</dt><dd>${resta(x)}</dd></div><div><dt>${t.currency}</dt><dd>${x.u}</dd></div><div><dt>${t.upd}</dt><dd>${agg || t.na}</dd></div></dl></li>`;
 }

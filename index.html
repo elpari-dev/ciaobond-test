@@ -6,7 +6,7 @@
 .cat label.ord{display:none}
 .tab{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}.tab>li{border-bottom:1px solid var(--line)}
 /* Colonne larghe quanto il loro testo: lo spazio che resta si divide in parti uguali, cosi' le distanze sono identiche */
-.r{display:grid;grid-template-columns:var(--col);justify-content:space-between;align-items:start;padding-block:12px;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--ink);text-decoration:none;--col:206px 112px 62px 86px 96px 62px 98px 98px 98px}.r .data{white-space:nowrap}.r small.val{display:none}
+.r{display:grid;grid-template-columns:var(--col);justify-content:space-between;align-items:start;padding-block:12px;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--ink);text-decoration:none;--col:206px 60px 62px 86px 96px 62px 98px 98px 98px}.r abbr{text-decoration:none}.r .data{white-space:nowrap}.r small.val{display:none}
 a.r:hover{background:#eff3ec;box-shadow:-12px 0 #eff3ec,12px 0 #eff3ec}.r small{display:block;font-size:14px}.r b{font-weight:600}.r .p{text-align:right}.r .w b{color:var(--ottanio)}.r .w.dubbio b{color:var(--ink);font-weight:400}.r .na{font-size:14px}.testa+.band{padding-top:28px}
 .cap{padding-block:0 4px}.cap button{font:inherit;font-size:14px;font-weight:600;background:none;border:0;padding:0;min-height:36px;text-align:left;cursor:pointer;color:var(--ink)}.cap .p button{text-align:right;width:100%}.cap span{font-size:14px;font-weight:600;line-height:36px}
 .cap{align-items:end}.cap button{line-height:1.25;padding-block:8px}.cap>div{position:relative}
@@ -19,7 +19,7 @@ a.r:hover{background:#eff3ec;box-shadow:-12px 0 #eff3ec,12px 0 #eff3ec}.r small{
 .come{margin-bottom:16px;font-size:14px}.come summary{width:fit-content;padding-block:10px;font-weight:600;color:var(--ottanio);cursor:pointer}.come ul{max-width:76ch;margin:0 0 8px;padding-left:20px}.come li{margin-bottom:6px}
 .solo-tel{display:none}
 @media(max-width:1100px){.filters.cat{grid-template-columns:repeat(4,1fr)}.cat label:first-child{grid-column:1/-1}}
-@media(max-width:1200px) and (min-width:1081px){.r{--col:190px 112px 86px 96px 62px 98px 98px 98px}.r .cu{display:none}.r small.val{display:block}}
+@media(max-width:1200px) and (min-width:1081px){.r{--col:206px 60px 86px 96px 62px 98px 98px 98px}.r .cu{display:none}.r small.val{display:block}}
 @media(max-width:1080px) and (min-width:601px){.cat label.ord{display:block;grid-column:3/-1;grid-row:1}.cat label:first-child{grid-column:1/3}}
 @media(max-width:600px){header.band{display:grid;grid-template-columns:1fr auto}.destra{display:contents}nav{grid-column:1/-1;grid-row:2}
 .testa.band{padding-block:16px 20px}.testa p{margin-bottom:0}.cat label.ord{display:block}
@@ -702,4 +702,4 @@ addEventListener('error', function (e) {
   p.innerHTML = (it ? 'Non riusciamo a caricare la pagina completa: ricerca e filtri non funzionano.' : 'We could not load the full page: search and filters are not working.') + ' <button class="btn" onclick="location.reload()">' + (it ? 'Riprova' : 'Try again') + '</button>';
   p.hidden = false;
 }, true);
-</script><script src="testi.js?v=6b9dfeb6"></script><script src="dati.js?v=0bba1d7c"></script><script src="prezzi.js?v=6cae6b8e"></script><script src="rendimento.js?v=5be3c207"></script><script src="cerca.js?v=284a1de5"></script><script src="scheda.js?v=dc966246"></script><script src="mock.js?v=14546ead"></script></body></html>
+</script><script src="testi.js?v=6b9dfeb6"></script><script src="dati.js?v=0bba1d7c"></script><script src="prezzi.js?v=6cae6b8e"></script><script src="rendimento.js?v=5be3c207"></script><script src="cerca.js?v=284a1de5"></script><script src="scheda.js?v=dc966246"></script><script src="mock.js?v=0c9740fd"></script></body></html>
