@@ -2,7 +2,7 @@
 
 Bozza della nuova home. I prezzi sono fermi al 29 dicembre 2026.
 
-Sito vero: https://elpari-dev.github.io/justbtp/
+Sito vero: https://elpari-dev.github.io/ciaobond-prod/
 
 Market data by Sparcero. Anagrafica dei titoli: ESMA FIRDS.
 
