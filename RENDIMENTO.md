@@ -1,8 +1,8 @@
-# Rendimento lordo indicativo a scadenza
+# Rendimento lordo e netto a scadenza, indicativi
 
 Non è garantito e non è un dato in tempo reale: parte dall'ultimo scambio. La spiegazione per chi usa il sito è sopra la tabella, nelle chiavi `howTitle` e `how` di `testi.js`.
 
-Il calcolo è in `rendimento.js`, separato dalla pagina: `RENDIMENTO.lordo(titolo)` restituisce `{ y }` in percentuale oppure `{ no }` con il motivo. Non stima mai un dato mancante.
+Il calcolo è in `rendimento.js`, separato dalla pagina: `RENDIMENTO.lordo(titolo)` restituisce `{ y, w }`, lordo e netto in percentuale, oppure `{ no }` con il motivo. Non stima mai un dato mancante.
 
 ## Metodo
 
@@ -11,6 +11,14 @@ Il calcolo è in `rendimento.js`, separato dalla pagina: `RENDIMENTO.lordo(titol
 - **Regolamento:** secondo giorno TARGET dopo l'ultimo scambio, non dopo la data di oggi.
 - **Giorni:** effettivi/effettivi (ICMA); 30/360 per la Norvegia.
 - **Cedole crescenti:** si usano i tassi già fissati per ogni anno. Premi fedeltà e premi legati al PIL esclusi: non spettano a chi compra sul mercato.
+
+## Netto
+
+Stesso calcolo, con l'imposta italiana del 12,5% su cedole, rateo e guadagno di chi compra sotto 100. È la regola del sito principale (`analyse` in `acquisto.ts`), senza commissione. Vale per una persona che risiede in Italia.
+
+- Chi paga più di 100 ha una perdita alla scadenza: non si conta nessun recupero fiscale.
+- Bollo (0,20% l'anno), spese della banca e cambio non sono compresi.
+- Imposte trattenute all'estero: si presume che non ce ne siano.
 
 ## Ipotesi
 
@@ -51,5 +59,5 @@ Soglie scelte il 31/12/2026 su 95 schede di Borsa Italiana (prezzi di riferiment
 ## Limiti
 
 - Il prezzo è l'ultimo scambio, non una quotazione: su titoli poco scambiati può essere vecchio o fuori mercato, e il rendimento lo segue. Il giorno è in "Last updated".
-- Tasse, bollo, commissioni e cambio (GBP, NOK, CHF) non sono compresi.
+- Bollo, commissioni e cambio (GBP, NOK, CHF) non sono compresi.
 - ESMA segna come "a tasso fisso" molti titoli legati all'inflazione (OAT€i, Gilt indicizzati). In `dati.js` 27 sono stati corretti dal nome; `test/base.test.mjs` controlla che non ricapiti.

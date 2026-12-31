@@ -26,6 +26,14 @@ test('un anno e mezzo a mano: rateo, sconto e rimborso', () => {
   const { y } = R.lordo(x({ r: 5, m: '2028-06-30', p: 98 })), w = 181 / 365, v = 1 + y / 100;
   vicino(5 / v ** w + 105 / v ** (w + 1), 98 + 5 * (184 / 365), 1e-6);
 });
+test('netto: 12,5% su cedole, rateo e guadagno sotto 100; sopra 100 nessun recupero', () => {
+  vicino(R.lordo(x()).w, 3 * 0.875);
+  vicino(R.lordo(x({ k: 'zero', r: 0, p: 80 })).w, ((97.5 / 80) ** (1 / 4) - 1) * 100);
+  const { w } = R.lordo(x({ r: 5, m: '2028-06-30', p: 98 })), q = 181 / 365, v = 1 + w / 100;
+  vicino(4.375 / v ** q + (4.375 + 99.75) / v ** (q + 1), 98 + 4.375 * (184 / 365));
+  const s = 1 + R.lordo(x({ p: 104, m: '2027-12-31', r: 5 })).w / 100;
+  vicino(104.375 / s, 104);
+});
 test('cedole crescenti: usa i tassi degli anni che restano', () => {
   const { y } = R.lordo(x({ c: 'IT', k: 'step', f: 1, r: 2, z: 4, a: [2, 2, 2, 3, 4], m: '2028-12-31' })), v = 1 + y / 100;
   vicino(3 / v + 104 / v ** 2, 100);

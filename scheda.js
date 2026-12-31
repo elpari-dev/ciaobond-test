@@ -14,13 +14,13 @@ function esempio(x) {
     x.k === 'single' ? voce(t.end, soldi(1000 + x.r * 10), t.endOne) : voce(t.end, soldi(1000))}</dl><p class="hint">${t.exampleNote}</p>`;
 }
 function scheda(x) {
-  const y = rende(x), anno = RENDIMENTO.cedoleAnno(x),
+  const y = rende(x), w = rende(x, 'w'), anno = RENDIMENTO.cedoleAnno(x),
     note = y ? [x.dubbio && [t.unsure, t.why[x.dubbio]], vicino(x) && ['', t.why.near], x.u !== 'EUR' && [t.fx, f(t.why.fx, { u: x.u })]].filter(Boolean) : [['', t.whyNo[x.no]]];
   return `<section class="band paper testa">${indietro()}<h1 tabindex="-1">${nome(x)}</h1><p>${C.of(x.c)} · ${x.i} · ${x.u}</p></section>
-<section class="band vista"><p class="etichetta">${t.yield}</p><p class="resa${y ? '' : ' senza'}">${y ?? perche(x)}</p>${note.map(([a, b]) => `<p class="motivo">${a ? `<b>${a}</b>: ` : ''}${b}</p>`).join('')}
-<h2>${t.facts}</h2><dl class="dati">${voce(t.price, x.p ? P.format(x.p) : t.na, x.p ? t.tipPrice : '')}${voce(t.upd, x.t ? quando(x).join(', ') : t.na, vecchio(x) ? fa(x) : '')}${
+<section class="band vista"><div class="rese"><div><p class="etichetta">${t.yield}</p><p class="resa${y ? '' : ' senza'}">${y ?? perche(x)}</p></div>${w ? `<div><p class="etichetta">${t.net}</p><p class="resa">${w}</p></div>` : ''}</div>${y ? `<p class="hint">${t.tipYield} ${t.tipNet}</p>` : ''}${note.map(([a, b]) => `<p class="motivo">${a ? `<b>${a}</b>: ` : ''}${b}</p>`).join('')}
+<h2>${t.facts}</h2><dl class="dati">${voce(t.price, x.p ? P.format(x.p) : t.na, x.p ? t.tipPrice : '')}${voce(t.upd, x.t ? quando(x) : t.na, vecchio(x) ? fa(x) : '')}${
     x.p ? voce(t.trades, N.format(x.q[0])) + voce(t.range, x.q[1] === x.q[2] ? P.format(x.q[1]) : f(t.to, { a: P.format(x.q[1]), b: P.format(x.q[2]) })) : ''}${
-    voce(t.coupon, cedola(x), tipo(x))}${voce(t.perYear, anno ? N.format(anno) : t.none0)}${voce(t.maturity, D.format(new Date(x.m)), resta(x))}</dl>
+    voce(t.coupon, cedola(x), ['fixed', 'zero'].includes(x.k) ? '' : tipo(x))}${voce(t.perYear, anno ? N.format(anno) : t.none0)}${voce(t.maturity, D.format(new Date(x.m)), resta(x))}</dl>
 ${esempio(x)}<details class="come"><summary>${t.howTitle}</summary>${come()}</details></section>`;
 }
 /** Mostra quello che dice l'indirizzo. nuova = l'utente ha appena cambiato pagina */

@@ -13,26 +13,24 @@ const t = T.en,
   C = new Intl.DisplayNames(t.loc, { type: 'region' }),
   num = (min, max) => new Intl.NumberFormat(t.loc, { minimumFractionDigits: min, maximumFractionDigits: max }),
   N = num(0, 3), P = num(2, 3), Y = num(2, 2), Y1 = num(1, 1),
-  D = s => new Intl.DateTimeFormat(t.loc, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s)),
-  H = s => new Intl.DateTimeFormat(t.loc, { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
+  D = s => new Intl.DateTimeFormat(t.loc, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(s));
 const cedola = x =>
   x.k === 'zero' ? t.nocoupon
   : x.r === null ? `${t.na} (${t[x.k]})`
   : x.k === 'infl' ? f(t.plus, { r: N.format(x.r) })
   : x.k === 'single' ? `${f(t.tot, { r: N.format(x.r) })} (${t.single})`
-  : `${N.format(x.r)}% (${x.k === 'step' ? f(t.stepz, { z: N.format(x.z) }) : t[x.k]})`;
+  : `${N.format(x.r)}%` + (x.k === 'fixed' ? '' : ` (${x.k === 'step' ? f(t.stepz, { z: N.format(x.z) }) : t[x.k]})`);
 const righe = [...B].sort((a, b) => a.m.localeCompare(b.m) || a.i.localeCompare(b.i)).map(x => {
   if (!t[x.k]) throw new Error(`${x.i}: tipo ${x.k} sconosciuto`);
-  const { y, no, dubbio } = esiti.get(x), meno = Date.parse(x.m) - Date.parse(PREZZI.giorno) < 365.25 * 864e5;
-  return `<tr><td>${[x.n, x.i, C.of(x.c), x.u, cedola(x), D(x.m), x.p ? P.format(x.p) : t.na, y === undefined ? t.noYield[no] : (meno ? Y1 : Y).format(y) + '%' + (dubbio ? ` (${t.unsure})` : ''), x.t ? `${D(x.t.slice(0, 10))}, ${H(x.t)}` : t.na].join('</td><td>')}</td></tr>`;
+  const { y, w, no, dubbio } = esiti.get(x), meno = Date.parse(x.m) - Date.parse(PREZZI.giorno) < 365.25 * 864e5;
+  return `<tr><td>${[x.n, x.i, C.of(x.c), x.u, cedola(x), D(x.m), x.p ? P.format(x.p) : t.na, y === undefined ? t.noYield[no] : (meno ? Y1 : Y).format(y) + '%' + (dubbio ? ` (${t.unsure})` : ''), w === undefined ? '–' : (meno ? Y1 : Y).format(w) + '%', x.t ? D(x.t.slice(0, 10)) : t.na].join('</td><td>')}</td></tr>`;
 });
 const ultimo = B.map(x => x.t || '').sort().at(-1);
 const statico = `<section class="band"><h1>${t.h1}</h1>
 <p>${f(t.sub, { n: B.length, c: new Set(B.map(x => x.c)).size })}</p>
-<p>${t.banner} ${f(t.last, { d: D(ultimo.slice(0, 10)), h: H(ultimo) })}.</p>
-<p>${t.note} Market data by Sparcero.</p>
+<p>${t.banner} ${f(t.last, { d: D(ultimo.slice(0, 10)) })}. ${t.tipPrice} ${t.tipYield} ${t.tipNet} Market data by Sparcero.</p>
 <h2>${t.howTitle}</h2><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul>
-<table><thead><tr>${[t.bond, 'ISIN', t.country, t.currency, t.coupon, t.maturity, t.price, t.yield, t.upd].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+<table><thead><tr>${[t.bond, 'ISIN', t.country, t.currency, t.coupon, t.maturity, t.price, t.yield, t.net, t.upd].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
 ${righe.join('\n')}
 </tbody></table></section>`;
 const html = leggi('index.html'), re = /<main id="app">[\s\S]*?<\/main>/, pie = /(<footer[^>]*id="pie">)[\s\S]*?<\/footer>/;
