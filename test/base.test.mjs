@@ -1,9 +1,13 @@
 // node --test test/base.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 const leggi = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const { B, T, R } = new Function(['dati.js', 'testi.js', 'rendimento.js'].map(leggi).join(';') + ';return { B, T, R: RENDIMENTO }')();
+const { B, T, R, PREZZI, CERCA } = new Function(['dati.js', 'prezzi.js', 'testi.js', 'rendimento.js', 'cerca.js'].map(leggi).join(';') + ';return { B, T, R: RENDIMENTO, PREZZI, CERCA }')();
+const vivi = B.filter(b => b.m > PREZZI.giorno);
+for (const b of vivi) [b.p, b.t, ...b.q] = PREZZI.p[b.i] ?? [null, null];
 const vicino = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} invece di ${b}`);
 const x = o => ({ i: 'X', c: 'DE', u: 'EUR', k: 'fixed', r: 3, m: '2030-12-31', p: 100, t: '2026-12-29T12:00Z', ...o });
 
@@ -38,9 +42,11 @@ test('senza dati certi non da\' un numero', () => {
 });
 test('dati: rendimenti plausibili, titoli unici, indicizzati riconosciuti', () => {
   assert.equal(new Set(B.map(b => b.i)).size, B.length);
+  const e = R.valuta(vivi, PREZZI.giorno);
+  assert.ok([...e.values()].filter(r => 'y' in r && !r.dubbio).length > vivi.length / 2);
   for (const b of B) {
-    const r = R.lordo(b);
-    assert.ok(r.no || (r.y > 1 && r.y < 8), `${b.i}: ${r.y}`);
+    const r = e.get(b);
+    assert.ok(!r || r.no || r.dubbio || (r.y > -2 && r.y < 15), `${b.i}: ${r?.y}`);
     if (b.c === 'FR' && ['03-01', '07-25'].includes(b.m.slice(5))) assert.equal(b.k, 'infl', b.i);
     if (b.c === 'GB' && ['03-22', '11-22'].includes(b.m.slice(5))) assert.equal(b.k, 'infl', b.i);
   }
@@ -48,6 +54,50 @@ test('dati: rendimenti plausibili, titoli unici, indicizzati riconosciuti', () =
 test('testi: stesse chiavi e stessi segnaposto in ogni lingua', () => {
   const forma = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? v.length : typeof v === 'object' ? forma(v) : (v.match(/\{\w+\}/g) || []).sort().join()]).sort());
   for (const l in T) assert.deepEqual(forma(T[l]), forma(T.en), l);
-  assert.ok(!/['"`>][A-Z][a-z]+ [a-z]+/.test(leggi('mock.js').replace(/\/\/.*/g, '').replace('Market data by Sparcero', '')), 'testo scritto fuori da testi.js');
+  for (const n of ['mock.js', 'scheda.js']) assert.ok(!/['"`>][A-Z][a-z]+ [a-z]+/.test(leggi(n).replace(/\/\/.*/g, '').replace('Market data by Sparcero', '')), 'testo scritto fuori da testi.js');
 });
-test('pagina senza JavaScript: allineata ai dati', () => assert.equal((leggi('index.html').match(/^<tr><td>/gm) || []).length, B.length));
+test('pagina senza JavaScript: allineata ai dati', () => assert.equal((leggi('index.html').match(/^<tr><td>/gm) || []).length, vivi.length));
+
+// Dieci titoli tedeschi in regola al 3%, scadenze ogni sei mesi; poi se ne altera uno
+const gruppo = (cambia, k = 4) => {
+  const l = Array.from({ length: 10 }, (_, i) => x({ i: 'X' + i, m: `${2030 + (i >> 1)}-${i % 2 ? '12-31' : '06-30'}`, q: [20, 99.9, 100.1] }));
+  Object.assign(l[k], cambia);
+  return [R.valuta(l, '2026-12-30'), l];
+};
+test('prezzo incerto: pochi scambi, prezzi troppo diversi, lontano dai titoli simili', () => {
+  const dubbi = ([e, l]) => l.map(b => e.get(b).dubbio ?? '-').join(' ');
+  const solo = d => Array.from({ length: 10 }, (_, i) => (i === 4 ? d : '-')).join(' ');
+  assert.equal(dubbi(gruppo({})), solo('-'));
+  assert.equal(dubbi(gruppo({ q: [2, 100, 100] })), solo('few'));
+  assert.equal(dubbi(gruppo({ q: [3, 100, 100] })), solo('-'));
+  assert.equal(dubbi(gruppo({ q: [20, 98, 101] })), solo('wide'));
+  assert.equal(dubbi(gruppo({ q: [500, 98, 101] })), solo('-'));
+  assert.equal(dubbi(gruppo({ p: 97 })), solo('off')); // e non rende sospetti i vicini
+  assert.equal(dubbi(gruppo({ c: 'GR', r: 4.3, m: '2032-02-24' })), solo('gr2012'));
+  assert.equal(dubbi(gruppo({ c: 'FR', p: 97 })), solo('-')); // un altro Stato non si confronta
+});
+test('prezzo vecchio: dopo 7 giorni niente rendimento', () => {
+  const y = t => { const [e, l] = gruppo({ t }); return e.get(l[4]); };
+  assert.ok('y' in y('2026-12-23T12:00Z'));
+  assert.deepEqual(y('2026-12-22T12:00Z'), { no: 'old' });
+  assert.equal(gruppo({ k: 'infl', t: '2026-12-01T12:00Z' })[0].size, 10);
+});
+test('ricerca: punto o virgola, accenti, mesi, sinonimi, prodotti, valute', () => {
+  const conta = s => B.filter(CERCA.prepara(s)).length, quanti = g => B.filter(g).length;
+  for (const [a, b] of [['0,85', '0.85'], ['febbraio 2037', 'February 2037'], ['feb 2037', 'febbraio 2037'], ['01/02/2037', '2037-02-01'], ['btp piu', 'BTP Più'], ['obligación', 'OBLIGACION'], [' IT0003934657. ', 'it0003934657']]) {
+    assert.ok(conta(a) > 0, a);
+    assert.equal(conta(a), conta(b), a);
+  }
+  assert.equal(conta('BTP Italia'), quanti(b => b.n === 'BTP Italia'));
+  assert.equal(conta('btp valore insieme'), quanti(b => b.n === 'BTP Valore Insieme'));
+  for (const [s, c] of [['UK', 'GB'], ['Regno Unito', 'GB'], ['olanda', 'NL'], ['Holland', 'NL'], ['Deutschland', 'DE'], ['España', 'ES'], ['germania', 'DE']]) assert.equal(conta(s), quanti(b => b.c === c), s);
+  assert.equal(conta('GBP'), quanti(b => b.u === 'GBP'));
+  assert.equal(conta('inflazione'), quanti(b => b.k === 'infl'));
+  assert.equal(conta('index-linked'), conta('inflation'));
+  assert.equal(conta('   '), B.length);
+  for (const s of ['zzz', '<b>x', '\\', 'a'.repeat(5000)]) assert.ok(conta(s) === 0 || s === '\\', s);
+});
+test('aggiornamento dei prezzi: regole in Python', () => {
+  const r = ['python3', 'python'].map(p => spawnSync(p, [fileURLToPath(new URL('regole.py', import.meta.url))], { encoding: 'utf8' })).find(r => r.status !== null && !/was not found/.test(r.stderr));
+  assert.equal(r?.status, 0, r?.stderr);
+});

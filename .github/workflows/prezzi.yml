@@ -1,0 +1,39 @@
+# Dal martedi' al sabato prende gli scambi del giorno di Borsa precedente e pubblica, solo se i test passano.
+# Il secondo orario serve se la fonte e' in ritardo. Se qualcosa fallisce GitHub avvisa via email e il sito tiene i prezzi di prima.
+# GitHub avvia gli orari programmati solo se questo file sta nel ramo principale del repo.
+name: Aggiorna i prezzi
+on:
+  schedule:
+    - cron: "37 6 * * 2-6"
+    - cron: "52 9 * * 2-6"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: prezzi
+jobs:
+  prezzi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: home-ux # il ramo da cui si pubblica il sito
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: python3 scripts/aggiorna.py
+      - run: node prerender.mjs
+      - run: node --test test/base.test.mjs
+      - name: Salva e pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Nessuna novita'"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prezzi.js storico.json index.html
+          git commit -qm "Aggiorna i prezzi"
+          git push
+          # i salvataggi fatti da una Action non avviano da soli la pubblicazione
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

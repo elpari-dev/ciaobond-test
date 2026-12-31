@@ -51,7 +51,9 @@ const RENDIMENTO = (() => {
     return (lo + hi) / 2;
   }
 
-  /** { y: % annua } oppure { no: 'price' | 'inflation' | 'floating' | 'terms' | 'short' | 'exdiv' } */
+  const cedoleAnno = x => (['zero', 'single'].includes(x.k) ? 0 : (x.f ?? FREQ[x.c] ?? 0));
+
+  /** { y: % annua, rateo } oppure { no: 'price' | 'inflation' | 'floating' | 'terms' | 'short' | 'exdiv' } */
   function lordo(x) {
     if (x.k === 'infl') return { no: 'inflation' };
     if (x.k === 'float') return { no: 'floating' };
@@ -80,7 +82,52 @@ const RENDIMENTO = (() => {
       rateo = (x.r * (s - day(x.s))) / (fine - day(x.s));
     }
     const y = tasso(x.p + rateo, date.map((_, i) => [(manca + i) / f, cedola(i) + (i === ultimo ? 100 : 0)]));
-    return y === null ? { no: 'terms' } : { y: y * 100 };
+    return y === null ? { no: 'terms' } : { y: y * 100, rateo };
   }
-  return { lordo, regolamento: c => iso(regolamento(c)), FREQ };
+
+  // Quanto fidarsi del prezzo. Soglie provate su 95 schede di Borsa Italiana del 30/12/2026: vedi RENDIMENTO.md
+  const VECCHIO = 7, // giorni: con un prezzo piu' vecchio il rendimento non si mostra
+    POCHI = 3, // scambi in 5 giorni di Borsa, sotto i quali un prezzo solo non basta
+    TANTI = 50, // scambi sopra i quali le oscillazioni sono normale mercato: resta il confronto con i titoli simili
+    MOSSO = 0.3, // punti di rendimento tra il prezzo piu' basso e il piu' alto degli stessi giorni
+    FUORI = 0.35; // punti di distanza dai titoli simili dello stesso Stato
+  // Titoli greci dello scambio del 2012 (4,3%, 24 febbraio): sono tanti e a Milano i loro prezzi si confermano a vicenda anche quando sono fuori mercato.
+  // Sei su sei, tra quelli controllati, distavano oltre 0,1 punti dal rendimento di Borsa Italiana
+  const greco2012 = x => x.c === 'GR' && x.r === 4.3 && x.m.endsWith('-02-24');
+  const mediana = l => {
+    const o = [...l].sort((a, b) => a - b), m = o.length >> 1;
+    return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
+  };
+  /** Per ogni titolo { y, rateo, dubbio?: 'gr2012' | 'few' | 'wide' | 'off' } oppure { no }. x.q = [scambi, minimo, massimo] */
+  function valuta(titoli, oggi) {
+    const esiti = new Map(titoli.map(x => [x, x.p && day(oggi) - day(x.t.slice(0, 10)) > VECCHIO && !['infl', 'float'].includes(x.k) ? { no: 'old' } : lordo(x)])),
+      l = titoli.filter(x => 'y' in esiti.get(x)).map(x => ({ x, e: esiti.get(x), anni: (day(x.m) - day(oggi)) / 365.25 }));
+    for (const { x, e, anni } of l) {
+      const [n, min, max] = x.q;
+      if (greco2012(x)) e.dubbio = 'gr2012';
+      else if (n < POCHI) e.dubbio = 'few';
+      else if (n < TANTI) {
+        // Avvicinandosi alla scadenza il prezzo si muove da solo verso 100: quella parte non e' incertezza
+        const naturale = (Math.abs(e.y) * (9 / 365)) / anni;
+        if (lordo({ ...x, p: min }).y - lordo({ ...x, p: max }).y > MOSSO + naturale) e.dubbio = 'wide';
+      }
+    }
+    // Confronto con i vicini di scadenza; si toglie un titolo alla volta, dal piu' lontano, perche' non falsi gli altri
+    for (;;) {
+      let peggio, quanto = FUORI;
+      for (const a of l) {
+        if (a.e.dubbio) continue;
+        const vicini = l
+          .filter(b => b !== a && b.x.c === a.x.c && b.x.u === a.x.u && (!b.e.dubbio || b.e.dubbio === 'few') && Math.abs(b.anni - a.anni) <= Math.max(1.5, a.anni / 4))
+          .sort((b, c) => Math.abs(b.anni - a.anni) - Math.abs(c.anni - a.anni))
+          .slice(0, 6);
+        if (vicini.length < 3) continue;
+        const d = Math.abs(a.e.y - mediana(vicini.map(b => b.e.y)));
+        if (d > quanto) [peggio, quanto] = [a, d];
+      }
+      if (!peggio) return esiti;
+      peggio.e.dubbio = 'off';
+    }
+  }
+  return { lordo, valuta, cedoleAnno, regolamento: c => iso(regolamento(c)), FREQ };
 })();

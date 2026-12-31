@@ -21,7 +21,7 @@ La frequenza delle cedole non è nel registro ESMA: si usa la regola di ogni Sta
 | Area euro e Regno Unito | [Convenzioni di mercato, EFC](https://economic-financial-committee.europa.eu/system/files/2020-01/5%20-%20Market%20conventions.pdf), 2019 |
 | Belgio | [Agenzia del debito](https://news.belgium.be/en/node/42867/pdf): cedola annuale nei comunicati di emissione |
 | Norvegia | [Norges Bank](https://www.norges-bank.no/contentassets/1c6c3a21078440e99857e5b8b066b110/norway-issued-new-norwegian-government-bond-ngb-08-2033.pdf): annuale, 30/360 |
-| Grecia | [PDMA](https://www.pdma.gr/en/announcements/t-bills-2/eur-4-0-billion-ggb-3-375-16-june-2036): annuale, effettivi/effettivi. I titoli dello scambio del 2012 pagano il 4,3% fisso dal 2022; per loro la frequenza annuale è la stessa regola, non verificata sui termini originali |
+| Grecia | [PDMA](https://www.pdma.gr/en/announcements/t-bills-2/eur-4-0-billion-ggb-3-375-16-june-2036): annuale, effettivi/effettivi. I titoli dello scambio del 2012 pagano il 4,3% fisso dal 2022, una volta l'anno: confermato da sei schede di Borsa Italiana |
 
 Prima cedola dei titoli nuovi: può essere più corta o più lunga e il dato manca. Sui 43 titoli recenti l'effetto stimato è al massimo 0,014 punti.
 
@@ -31,8 +31,22 @@ Prima cedola dei titoli nuovi: può essere più corta o più lunga e il dato man
 | --- | --- |
 | Legati all'inflazione, tasso variabile | Le cedole future non sono note |
 | Meno di 90 giorni alla scadenza | Pochi centesimi di prezzo spostano il risultato di interi punti: un titolo norvegese a 48 giorni dava 12,38% |
-| Prezzo mancante | Nessuno scambio recente a Milano |
+| Prezzo mancante | Nessuno scambio a Milano negli ultimi 30 giorni |
+| Prezzo di più di 7 giorni | Il mercato si è mosso |
 | Gilt vicini allo stacco della cedola | La cedola potrebbe spettare a chi vende |
+
+## Prezzo incerto
+
+`RENDIMENTO.valuta(titoli, oggi)` segna un rendimento come incerto; la pagina lo mostra dopo gli altri nell'ordine per rendimento.
+
+| Motivo | Regola |
+| --- | --- |
+| `few` | Meno di 3 scambi negli ultimi 5 giorni di Borsa |
+| `wide` | Fra 3 e 49 scambi, e il prezzo più basso e il più alto danno rendimenti distanti più di 0,3 punti, tolto l'avvicinarsi naturale a 100 |
+| `off` | Più di 0,35 punti dalla mediana dei titoli simili dello stesso Stato |
+| `gr2012` | Titoli greci dello scambio del 2012: si confermano a vicenda a prezzi fuori mercato, quindi il confronto non li vede |
+
+Soglie scelte il 31/12/2026 su 95 schede di Borsa Italiana (prezzi di riferimento del 30/12). Il campione è lo stesso usato per sceglierle: vanno ricontrollate su altri titoli.
 
 ## Limiti
 

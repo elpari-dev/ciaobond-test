@@ -1,26 +1,33 @@
-// La pagina: filtri, ordinamento, lista. Testi in testi.js, titoli in dati.js, calcolo in rendimento.js.
+// La pagina: filtri, ordinamento, lista. Testi in testi.js, titoli in dati.js, prezzi in prezzi.js, calcolo in rendimento.js, ricerca in cerca.js, scheda in scheda.js.
 const $ = s => document.querySelector(s),
   f = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
-const OGGI = '2026-12-30', // giorno a cui sono fermi i dati
+const OGGI = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), // AAAA-MM-GG in Italia
   day = s => Date.parse(s + 'T00:00Z') / 864e5,
   fra = anni => +OGGI.slice(0, 4) + anni + OGGI.slice(4); // data fra N anni: nel formato ISO si confronta come testo
 const KT = { fixed: ['fixed'], step: ['step', 'stepx'], infl: ['infl'], float: ['float'], zero: ['zero', 'single'] };
 const FASCE = [[0, 1], [1, 3], [3, 5], [5, 10], [10, 200]];
-for (const x of B) {
-  const r = RENDIMENTO.lordo(x);
+const FERMI = 5; // giorni senza prezzi nuovi dopo i quali si avvisa: i ponti piu' lunghi ne durano 5
+const vivi = B.filter(x => x.m > OGGI); // i titoli scaduti spariscono da soli
+for (const x of vivi) [x.p, x.t, ...x.q] = PREZZI.p[x.i] ?? [null, null];
+for (const [x, r] of RENDIMENTO.valuta(vivi, OGGI)) {
   x.y = r.y ?? null;
   x.no = r.no; // perche' il rendimento non c'e'
+  x.dubbio = r.dubbio; // perche' il prezzo e' incerto
+  x.rateo = r.rateo;
 }
 
 const q = new URLSearchParams(location.search);
-let L = Object.hasOwn(T, q.get('l')) ? q.get('l') : 'en',
+// Chiave diversa da quella del sito vero, che sta sullo stesso dominio. Il browser puo' negare la memoria
+const memoria = { leggi: () => { try { return localStorage.getItem('ciaobond-test-lingua'); } catch { return null; } }, scrivi: v => { try { localStorage.setItem('ciaobond-test-lingua', v); } catch {} } };
+const scelta = [q.get('l'), memoria.leggi(), ...navigator.languages.map(l => l.slice(0, 2).toLowerCase())].find(l => l && Object.hasOwn(T, l));
+let L = scelta ?? 'en',
   t = T[L],
-  F = { q: q.get('q') || '', c: q.get('c') || '', m: '', u: '', k: Object.hasOwn(KT, q.get('k')) ? q.get('k') : '' },
+  F = { q: q.get('q') || '', c: q.get('c') || '', m: Object.hasOwn(FASCE, q.get('m')) && /^\d$/.test(q.get('m')) ? q.get('m') : '', u: q.get('u') || '', k: Object.hasOwn(KT, q.get('k')) ? q.get('k') : '' },
   S = ['m', 1],
   show = 40;
 const aperti = new Set(); // titoli con i dettagli aperti, sul telefono
 
-let N, P, Y, D, M, H, C, resta;
+let N, P, Y, Y1, D, M, H, C, resta, fa;
 function formati() {
   const l = t.loc,
     z = { timeZone: 'UTC' },
@@ -28,6 +35,9 @@ function formati() {
   N = new Intl.NumberFormat(l, { maximumFractionDigits: 3 });
   P = new Intl.NumberFormat(l, { minimumFractionDigits: 2, maximumFractionDigits: 3 });
   Y = new Intl.NumberFormat(l, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  Y1 = new Intl.NumberFormat(l, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const rel = new Intl.RelativeTimeFormat(l);
+  fa = x => rel.format(day(x.t.slice(0, 10)) - day(OGGI), 'day');
   D = new Intl.DateTimeFormat(l, { ...z, day: 'numeric', month: 'short', year: 'numeric' });
   M = new Intl.DateTimeFormat(l, { ...z, month: 'short', year: 'numeric' });
   H = new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
@@ -47,7 +57,10 @@ const cedola = x =>
   : x.k === 'single' ? f(t.tot, { r: N.format(x.r) })
   : N.format(x.r) + '%';
 const tipo = x => (x.k === 'step' ? f(t.stepz, { z: N.format(x.z) }) : x.k === 'float' && x.r !== null ? t.floatn : t[x.k]);
-const rende = x => (x.y === null ? null : Y.format(x.y) + '%'),
+const vicino = x => x.m < fra(1);
+const vecchio = x => x.t && x.t.slice(0, 10) < PREZZI.giorno;
+const rende = x => (x.y === null ? null : (vicino(x) ? Y1 : Y).format(x.y) + '%'),
+  avvisi = x => (x.y === null ? [] : [x.dubbio && t.unsure, x.u !== 'EUR' && t.fx].filter(Boolean)),
   perche = x => t.noYield[x.no];
 const quando = x => [D.format(new Date(x.t.slice(0, 10))), H.format(new Date(x.t))];
 
@@ -67,44 +80,57 @@ if (Object.hasOwn(COL, q.get('s'))) S = [q.get('s'), q.get('d') === '-1' ? -1 : 
 function ordina(l) {
   const [k, verso] = S,
     v = COL[k][1],
-    testo = new Intl.Collator(L, { numeric: true });
+    testo = new Intl.Collator(L, { numeric: true }),
+    // per rendimento, quelli con un prezzo incerto vengono dopo gli altri in tutte e due le direzioni
+    incerto = x => (k === 'y' && x.dubbio ? 1 : 0);
   return l
     .map(x => [x, v(x)])
     .sort(([a, x], [b, y]) =>
       (x === null) - (y === null) ||
+      incerto(a) - incerto(b) ||
       (x === null ? 0 : (typeof x === 'string' ? testo.compare(x, y) : x - y) * verso) ||
       a.m.localeCompare(b.m) || a.i.localeCompare(b.i))
     .map(([x]) => x);
 }
-const EN = new Intl.DisplayNames('en', { type: 'region' }), IT = new Intl.DisplayNames('it', { type: 'region' });
 function filtra() {
-  const parole = F.q.toLowerCase().trim().split(/\s+/).filter(Boolean),
+  const trova = CERCA.prepara(F.q),
     [lo, hi] = F.m ? FASCE[F.m].map(fra) : ['', '9999'];
-  return B.filter(x => {
-    if ((F.m && (x.m < lo || x.m >= hi)) || (F.c && x.c !== F.c) || (F.u && x.u !== F.u) || (F.k && !KT[F.k].includes(x.k))) return false;
-    const s = `${x.i} ${nome(x)} ${EN.of(x.c)} ${IT.of(x.c)}`.toLowerCase();
-    return parole.every(p => s.includes(p));
-  });
+  return vivi.filter(x =>
+    !((F.m && (x.m < lo || x.m >= hi)) || (F.c && x.c !== F.c) || (F.u && x.u !== F.u) || (F.k && !KT[F.k].includes(x.k))) && trova(x));
 }
 
 const sel = (id, l, o, v, c = 'f') =>
   `<label class="${c}">${l}<select id="${id}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
+/** Lingua, filtri e ordine nell'indirizzo: si ricarica, si salva e si condivide */
+function indirizzo() {
+  const p = new URLSearchParams();
+  if (q.has('l')) p.set('l', L);
+  for (const k in F) if (F[k]) p.set(k, F[k]);
+  if (S.join('') !== 'm1') { p.set('s', S[0]); if (S[1] < 0) p.set('d', '-1'); }
+  const s = String(p);
+  history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash);
+}
 function page() {
   t = T[L];
   formati();
   document.documentElement.lang = L;
   $('#lang').value = L;
   $('#avviso-test').textContent = t.banner;
-  $('#nav').innerHTML = t.nav.map((n, i) => `<a href="#"${i ? '' : ' aria-current="page"'}>${n}</a>`).join('');
-  const quanti = u => B.filter(x => x.u === u).length,
-    paesi = [...new Set(B.map(x => x.c))].map(c => [c, C.of(c)]).sort((a, b) => a[1].localeCompare(b[1])),
-    valute = [...new Set(B.map(x => x.u))].sort((a, b) => quanti(b) - quanti(a)).map(u => [u, u]);
+  $('#nav').innerHTML = t.nav.map((n, i) => `<a href="${['#', '#' + METODO][i]}">${n}</a>`).join('');
+  $('#pie').innerHTML = piede(t);
+  const fermi = day(OGGI) - day(PREZZI.giorno) > FERMI;
+  $('#fermi').hidden = !fermi;
+  $('#fermi').textContent = fermi ? f(t.stale, { d: D.format(new Date(PREZZI.giorno)) }) : '';
+  const quanti = u => vivi.filter(x => x.u === u).length,
+    paesi = [...new Set(vivi.map(x => x.c))].map(c => [c, C.of(c)]).sort((a, b) => a[1].localeCompare(b[1])),
+    valute = [...new Set(vivi.map(x => x.u))].sort((a, b) => quanti(b) - quanti(a)).map(u => [u, u]);
   if (!paesi.some(([c]) => c === F.c)) F.c = '';
-  $('#app').innerHTML = `<section class="band paper testa"><h1>${t.h1}</h1><p>${f(t.sub, { n: B.length, c: paesi.length })} <a href="#">${t.calc}</a></p>
+  if (!valute.some(([u]) => u === F.u)) F.u = '';
+  $('#app').innerHTML = `<div id="elenco"><section class="band paper testa"><h1>${t.h1}</h1><p>${f(t.sub, { n: vivi.length, c: paesi.length })}</p>
 <div class="filters cat" id="box"><label>${t.search}<input id="q" type="search" placeholder="${t.ph}"></label><button class="btn" id="f-apri" aria-expanded="false" aria-controls="box">${t.filters}</button>
 ${sel('c', t.country, [['', t.allCountry], ...paesi], F.c)}${sel('m', t.maturity, [['', t.allMaturity], ...t.mat.map((n, i) => [String(i), n])], F.m)}${sel('u', t.currency, [['', t.allCurrency], ...valute], F.u)}${sel('k', t.type, [['', t.allType], ...Object.keys(KT).map(k => [k, t[k]])], F.k)}
 ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + ' ↑'], [k + '-1', t[n] + ' ↓']]), S.join(''), 'ord')}</div></section>
-<section class="band"><div class="found"><p id="n" role="status"></p><button class="btn" id="x">${t.clear}</button></div><p class="hint resa-nota">${t.note} <span>Market data by Sparcero</span></p><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section>`;
+<section class="band"><div class="found"><p id="n" role="status"></p><button class="btn" id="x">${t.clear}</button></div><p class="hint resa-nota">${t.note} <span>Market data by Sparcero</span></p><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section></div><div id="scheda" hidden></div>`;
   $('#q').value = F.q;
   $('#q').oninput = e => { F.q = e.target.value; show = 40; lista(); };
   for (const k of 'cmuk') $('#' + k).onchange = e => { F[k] = e.target.value; show = 40; lista(); };
@@ -121,17 +147,19 @@ ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + '
     b.onkeydown = e => { if (e.key === 'Escape') b.blur(); };
   });
   lista();
+  vista();
 }
 const no = (s = t.na) => `<span class="na">${s}</span>`;
 function riga(x) {
   const n = nome(x), scade = D.format(new Date(x.m)), y = rende(x), agg = x.t && quando(x), id = 'd-' + x.i, su = aperti.has(x.i);
   // Sul telefono, se si ordina per un dato nascosto, quel dato compare nella riga
   const extra = { u: x.u, r: cedola(x), e: resta(x), y: y ?? perche(x), t: agg ? agg[0] : t.na }[S[0]];
-  return `<li><a class="r" href="#">
-<span class="n solo-pc"><b>${n}</b><small>${x.i}</small></span><span class="solo-pc">${C.of(x.c)}</span><span class="cu solo-pc">${x.u}</span><span class="solo-pc"><b>${cedola(x)}</b><small>${tipo(x)}</small></span><span class="solo-pc">${scade}</span><span class="re solo-pc">${resta(x)}</span><span class="p solo-pc">${x.p ? `<b>${P.format(x.p)}</b>` : no()}</span><span class="p y solo-pc">${y ? `<b>${y}</b>` : no(perche(x))}</span><span class="solo-pc">${agg ? `${agg[0]}<small>${agg[1]}</small>` : no()}</span>
-<span class="solo-tel"><span class="a"><b>${n}</b>${x.p ? `<b class="pr">${P.format(x.p)}</b>` : no()}</span><span class="l">${C.of(x.c)} · ${x.i}</span><span class="l"><span>${f(t.matures, { d: scade })}</span>${extra ? `<b>${extra}</b>` : ''}</span></span></a>
+  const nota = avvisi(x).map(a => `<small>${a}</small>`).join(''), eta = vecchio(x) ? `<small>${fa(x)}</small>` : '';
+  return `<li><a class="r" href="#${x.i}">
+<span class="n solo-pc"><b>${n}</b><small>${x.i}</small></span><span class="solo-pc">${C.of(x.c)}</span><span class="cu solo-pc">${x.u}</span><span class="solo-pc"><b>${cedola(x)}</b><small>${tipo(x)}</small></span><span class="solo-pc">${scade}</span><span class="re solo-pc">${resta(x)}</span><span class="p solo-pc">${x.p ? `<b>${P.format(x.p)}</b>${eta}` : no()}</span><span class="p y solo-pc${x.dubbio ? ' dubbio' : ''}">${y ? `<b>${y}</b>${nota}` : no(perche(x))}</span><span class="solo-pc">${agg ? `${agg[0]}<small>${agg[1]}</small>` : no()}</span>
+<span class="solo-tel"><span class="a"><b>${n}</b>${x.p ? `<b class="pr">${P.format(x.p)}</b>` : no()}</span><span class="l">${C.of(x.c)} · ${x.i}</span><span class="l"><span>${f(t.matures, { d: scade })}</span>${extra ? `<b>${extra}</b>` : vecchio(x) ? `<span>${fa(x)}</span>` : ''}</span>${S[0] === 'y' && nota ? `<span class="l"><span></span><span>${avvisi(x).join(' · ')}</span></span>` : ''}</span></a>
 <button class="apri" data-i="${x.i}" aria-expanded="${su}" aria-controls="${id}" aria-label="${f(t.details, { b: n })}"></button>
-<dl class="altro" id="${id}"${su ? '' : ' hidden'}><div><dt>${t.coupon}</dt><dd>${cedola(x)}<small>${tipo(x)}</small></dd></div><div><dt>${t.yield}</dt><dd>${y ?? perche(x)}</dd></div><div><dt>${t.left}</dt><dd>${resta(x)}</dd></div><div><dt>${t.currency}</dt><dd>${x.u}</dd></div><div><dt>${t.upd}</dt><dd>${agg ? agg.join(', ') : t.na}</dd></div></dl></li>`;
+<dl class="altro" id="${id}"${su ? '' : ' hidden'}><div><dt>${t.coupon}</dt><dd>${cedola(x)}<small>${tipo(x)}</small></dd></div><div><dt>${t.yield}</dt><dd>${y ?? perche(x)}${nota}</dd></div><div><dt>${t.left}</dt><dd>${resta(x)}</dd></div><div><dt>${t.currency}</dt><dd>${x.u}</dd></div><div><dt>${t.upd}</dt><dd>${agg ? agg.join(', ') : t.na}</dd></div></dl></li>`;
 }
 function lista() {
   const r = ordina(filtra()), paesi = new Set(r.map(x => x.c)).size,
@@ -140,6 +168,7 @@ function lista() {
     `<b>${r.length === 1 ? t.found1 : f(t.found, { n: r.length })}</b>`,
     ...(r.length ? [paesi === 1 ? t.countries1 : f(t.countries, { n: paesi }), ultimo ? f(t.last, { d: quando(ultimo)[0], h: quando(ultimo)[1] }) : t.lastNo] : [])
   ].join(' · ');
+  indirizzo();
   $('#x').hidden = !Object.values(F).some(Boolean);
   const attivi = [F.c, F.m, F.u, F.k].filter(Boolean).length;
   $('#f-apri').textContent = t.filters + (attivi ? ` (${attivi})` : '');
@@ -167,5 +196,7 @@ $('#app').addEventListener('click', e => {
   $('#d-' + b.dataset.i).hidden = !su;
   aperti[su ? 'add' : 'delete'](b.dataset.i);
 });
-$('#lang').onchange = e => { L = e.target.value; page(); };
+$('#lang').onchange = e => { L = e.target.value; memoria.scrivi(L); page(); };
+addEventListener('hashchange', () => vista(true));
 page();
+window.pronto = true; // da qui in poi l'avviso di caricamento di index.html non serve piu'
