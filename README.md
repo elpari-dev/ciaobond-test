@@ -7,3 +7,12 @@ Sito vero: https://elpari-dev.github.io/ciaobond-prod/
 Market data by Sparcero. Anagrafica dei titoli: ESMA FIRDS.
 
 Questo indirizzo condivide la memoria del browser con il sito vero: prima di mettere qui il portafoglio, usare una chiave di salvataggio diversa.
+
+## File
+
+- `testi.js`: tutti i testi, inglese e italiano
+- `dati.js`: i titoli
+- `rendimento.js`: rendimento lordo a scadenza, metodo e limiti in `RENDIMENTO.md`
+- `mock.js`: filtri, ordinamento e lista
+
+Dopo una modifica: `node prerender.mjs`, poi `node --test test/base.test.mjs` e `node test/browser.mjs`.

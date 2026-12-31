@@ -1,0 +1,86 @@
+// Rendimento lordo a scadenza (YTM), isolato dal resto: riceve un titolo di dati.js, non tocca la pagina.
+// Metodo, ipotesi e limiti: vedi RENDIMENTO.md. Se manca un dato non stima: restituisce il motivo.
+const RENDIMENTO = (() => {
+  const DAY = 864e5,
+    day = s => Date.parse(s + 'T00:00Z') / DAY,
+    iso = n => new Date(n * DAY).toISOString().slice(0, 10);
+  // Cedole l'anno per i titoli di ogni Stato. x.f, se c'e', vale di piu' (BTP Valore, Futura, Piu').
+  const FREQ = { AT: 1, BE: 1, DE: 1, ES: 1, FI: 1, FR: 1, GR: 1, IE: 1, NL: 1, PT: 1, SI: 1, NO: 1, IT: 2, GB: 2 };
+  const G360 = new Set(['NOK', 'CHF']); // giorni 30/360; tutti gli altri effettivi/effettivi
+  const MINIMO = 90; // giorni. Piu' vicino alla scadenza pochi centesimi di prezzo cambiano il risultato di interi punti
+  const STACCO_GB = 13; // i Gilt staccano la cedola 7 giorni lavorativi prima: vicino alla data non si calcola
+
+  function shift(s, mesi) {
+    const [y, m, d] = s.split('-').map(Number),
+      ultimo = new Date(Date.UTC(y, m + mesi, 0)).getUTCDate();
+    return Date.UTC(y, m - 1 + mesi, Math.min(d, ultimo)) / DAY;
+  }
+  function pasqua(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    return Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1) / DAY;
+  }
+  function target(n) {
+    const d = new Date(n * DAY), w = d.getUTCDay();
+    if (w === 0 || w === 6 || ['01-01', '05-01', '12-25', '12-26'].includes(iso(n).slice(5))) return false;
+    const p = pasqua(d.getUTCFullYear());
+    return n !== p - 2 && n !== p + 1;
+  }
+  /** Secondo giorno TARGET dopo lo scambio */
+  function regolamento(contratto) {
+    let n = day(contratto);
+    for (let k = 2; k; ) if (target(++n)) k--;
+    return n;
+  }
+  const g360 = (a, b) => {
+    const [y, m, d] = iso(a).split('-').map(Number), [Y, M, D] = iso(b).split('-').map(Number);
+    return (Y - y) * 360 + (M - m) * 30 + Math.min(D, 30) - Math.min(d, 30);
+  };
+  /** Tasso annuo composto che eguaglia i flussi [anni, importo] a quanto si paga */
+  function tasso(pagato, flussi) {
+    const va = r => flussi.reduce((s, [t, x]) => s + x / (1 + r) ** t, 0);
+    let lo = -0.9, hi = 5;
+    if (va(lo) < pagato || va(hi) > pagato) return null;
+    for (let i = 0; i < 100; i++) {
+      const m = (lo + hi) / 2;
+      if (va(m) > pagato) lo = m;
+      else hi = m;
+    }
+    return (lo + hi) / 2;
+  }
+
+  /** { y: % annua } oppure { no: 'price' | 'inflation' | 'floating' | 'terms' | 'short' | 'exdiv' } */
+  function lordo(x) {
+    if (x.k === 'infl') return { no: 'inflation' };
+    if (x.k === 'float') return { no: 'floating' };
+    if (!x.p || !x.t) return { no: 'price' };
+    const f = ['zero', 'single'].includes(x.k) ? 1 : (x.f ?? FREQ[x.c]);
+    if (!f || x.r === null || x.r === undefined || (x.k === 'step' && !x.a)) return { no: 'terms' };
+    const s = regolamento(x.t.slice(0, 10)), fine = day(x.m);
+    if (fine - s < MINIMO) return { no: 'short' };
+    const date = [];
+    let prima = fine;
+    for (let k = 1; prima > s; k++) {
+      date.unshift(prima);
+      prima = shift(x.m, (-12 / f) * k);
+    }
+    if (x.c === 'GB' && x.r > 0 && date[0] - s <= STACCO_GB) return { no: 'exdiv' };
+    const conta = G360.has(x.u) ? g360 : (a, b) => b - a,
+      manca = conta(s, date[0]) / conta(prima, date[0]), // quota del periodo in corso
+      ultimo = date.length - 1;
+    // Cedola del periodo che finisce i periodi dopo il primo; x.a = tasso di ogni anno di vita, l'ultimo finisce alla scadenza
+    const cedola = i =>
+      x.k === 'zero' ? 0 : x.k === 'single' ? (i === ultimo ? x.r : 0) : (x.a ? x.a[x.a.length - 1 - Math.floor((ultimo - i) / f)] : x.r) / f;
+    // La cedola unica matura in proporzione a tutta la vita del titolo: serve la data di partenza
+    let rateo = cedola(0) * (1 - manca);
+    if (x.k === 'single') {
+      if (!x.s) return { no: 'terms' };
+      rateo = (x.r * (s - day(x.s))) / (fine - day(x.s));
+    }
+    const y = tasso(x.p + rateo, date.map((_, i) => [(manca + i) / f, cedola(i) + (i === ultimo ? 100 : 0)]));
+    return y === null ? { no: 'terms' } : { y: y * 100 };
+  }
+  return { lordo, regolamento: c => iso(regolamento(c)), FREQ };
+})();
