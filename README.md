@@ -8,6 +8,10 @@ Market data by Sparcero. Anagrafica dei titoli: ESMA FIRDS.
 
 Questo indirizzo condivide la memoria del browser con il sito vero: prima di mettere qui il portafoglio, usare una chiave di salvataggio diversa.
 
+## Pubblicazione
+
+Il sito di test si pubblica dal ramo `home-ux`, non da `main`: ogni push su `home-ux` va online.
+
 ## File
 
 - `testi.js`: tutti i testi, inglese e italiano

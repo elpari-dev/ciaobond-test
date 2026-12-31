@@ -1,4 +1,6 @@
-# Rendimento lordo a scadenza
+# Rendimento lordo indicativo a scadenza
+
+Non è garantito e non è un dato in tempo reale: parte dall'ultimo scambio. La spiegazione per chi usa il sito è sopra la tabella, nelle chiavi `howTitle` e `how` di `testi.js`.
 
 Il calcolo è in `rendimento.js`, separato dalla pagina: `RENDIMENTO.lordo(titolo)` restituisce `{ y }` in percentuale oppure `{ no }` con il motivo. Non stima mai un dato mancante.
 

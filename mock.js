@@ -104,7 +104,7 @@ function page() {
 <div class="filters cat" id="box"><label>${t.search}<input id="q" type="search" placeholder="${t.ph}"></label><button class="btn" id="f-apri" aria-expanded="false" aria-controls="box">${t.filters}</button>
 ${sel('c', t.country, [['', t.allCountry], ...paesi], F.c)}${sel('m', t.maturity, [['', t.allMaturity], ...t.mat.map((n, i) => [String(i), n])], F.m)}${sel('u', t.currency, [['', t.allCurrency], ...valute], F.u)}${sel('k', t.type, [['', t.allType], ...Object.keys(KT).map(k => [k, t[k]])], F.k)}
 ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + ' ↑'], [k + '-1', t[n] + ' ↓']]), S.join(''), 'ord')}</div></section>
-<section class="band"><div class="found"><p id="n" role="status"></p><button class="btn" id="x">${t.clear}</button></div><p class="hint resa-nota">${t.note} <span>Market data by Sparcero</span></p><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section>`;
+<section class="band"><div class="found"><p id="n" role="status"></p><button class="btn" id="x">${t.clear}</button></div><p class="hint resa-nota">${t.note} <span>Market data by Sparcero</span></p><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section>`;
   $('#q').value = F.q;
   $('#q').oninput = e => { F.q = e.target.value; show = 40; lista(); };
   for (const k of 'cmuk') $('#' + k).onchange = e => { F[k] = e.target.value; show = 40; lista(); };

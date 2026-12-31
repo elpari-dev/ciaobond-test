@@ -25,7 +25,8 @@ const ultimo = B.map(x => x.t || '').sort().at(-1);
 const statico = `<section class="band"><h1>${t.h1}</h1>
 <p>${f(t.sub, { n: B.length, c: new Set(B.map(x => x.c)).size })}</p>
 <p>${t.banner} ${f(t.last, { d: D(ultimo.slice(0, 10)), h: H(ultimo) })}.</p>
-<p>${t.note} ${t.yield}: ${t.tipYield} Market data by Sparcero.</p>
+<p>${t.note} Market data by Sparcero.</p>
+<h2>${t.howTitle}</h2><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul>
 <table><thead><tr>${[t.bond, 'ISIN', t.country, t.currency, t.coupon, t.maturity, t.price, t.yield, t.upd].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
 ${righe.join('\n')}
 </tbody></table></section>`;

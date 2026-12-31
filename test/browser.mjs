@@ -88,6 +88,12 @@ const prove = {
     ]) {
       const p = await apri(1280, l);
       assert.equal(await p.innerText('#n'), riepilogo);
+      assert.equal(await p.innerText('[data-s=y]'), l === 'en' ? 'Indicative gross yield to maturity' : 'Rendimento lordo indicativo a scadenza');
+      assert.equal(await p.isVisible('#come ul'), false);
+      await p.focus('#come summary'); await p.keyboard.press('Enter');
+      const come = await p.innerText('#come ul');
+      for (const s of l === 'en' ? ['Not guaranteed', 'last trade', 'Coupon frequency', 'assume', 'Last updated'] : ['Non è garantito', 'ultimo scambio', 'Frequenza delle cedole', 'presumiamo', 'Aggiornato il']) assert.ok(come.includes(s), s);
+      await p.keyboard.press('Enter');
       assert.equal(await p.isVisible('#tip-p'), false);
       await p.hover('[data-s=p]');
       assert.equal(await p.innerText('#tip-p'), prezzo);
@@ -116,6 +122,9 @@ const prove = {
         assert.deepEqual(piccoli, []);
         await p.fill('#q', i);
         assert.ok((await p.locator('#x').boundingBox()).height < 50, 'pulsante su una riga');
+        await p.click('#come summary');
+        assert.ok(await p.isVisible('#come ul'));
+        assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), w);
         const riga = await p.innerText('.tab .r');
         assert.ok([i, '2037', l === 'en' ? '97.94' : '97,94', l === 'en' ? 'Italy' : 'Italia'].every(s => riga.includes(s)), riga);
         const b = p.locator('.apri');
