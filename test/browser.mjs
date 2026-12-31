@@ -102,6 +102,7 @@ const prove = {
       assert.equal(+(await p.innerText('#n')).match(riepilogo)?.[1], TOT);
       assert.deepEqual(await p.locator('[data-s=y], [data-s=w]').allInnerTexts(), l === 'en' ? ['Gross yield', 'Net yield'] : ['Rendimento lordo', 'Rendimento netto']);
       assert.equal(await p.locator('.tab abbr').first().getAttribute('title'), l === 'en' ? 'Italy' : 'Italia');
+      assert.ok(await p.$$eval('.tab .solo-pc .flag use', a => a.length === 40 && a.every(u => u.getBBox().width >= 18)), 'bandiere disegnate');
       // Nella lista niente orari e niente "Fissa": si scrive solo il tipo di cedola diverso dal normale
       await tutti(p);
       assert.ok(!/\d\d:\d\d|Fixed|Fissa/.test(await p.innerText('#l')));

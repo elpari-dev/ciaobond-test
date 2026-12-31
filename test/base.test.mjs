@@ -64,6 +64,7 @@ test('testi: stesse chiavi e stessi segnaposto in ogni lingua', () => {
   for (const l in T) assert.deepEqual(forma(T[l]), forma(T.en), l);
   for (const n of ['mock.js', 'scheda.js']) assert.ok(!/['"`>][A-Z][a-z]+ [a-z]+/.test(leggi(n).replace(/\/\/.*/g, '').replace('Market data by Sparcero', '')), 'testo scritto fuori da testi.js');
 });
+test('bandiere: una per ogni Paese', () => { for (const c of new Set(B.map(b => b.c))) assert.ok(leggi('index.html').includes(`<symbol id="flag-${c}"`), c); });
 test('pagina senza JavaScript: allineata ai dati', () => assert.equal((leggi('index.html').match(/^<tr><td>/gm) || []).length, vivi.length));
 
 // Dieci titoli tedeschi in regola al 3%, scadenze ogni sei mesi; poi se ne altera uno

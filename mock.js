@@ -148,7 +148,7 @@ ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + '
   lista();
   vista();
 }
-const paese = x => `<abbr title="${C.of(x.c)}">${x.c}</abbr>`;
+const paese = x => `<abbr title="${C.of(x.c)}">${x.c}</abbr><svg class="flag" aria-hidden="true"><use href="#flag-${x.c}"/></svg>`;
 const no = (s = t.na) => `<span class="na">${s}</span>`;
 function riga(x) {
   const n = nome(x), scade = D.format(new Date(x.m)), y = rende(x), w = rende(x, 'w'), agg = x.t && quando(x), id = 'd-' + x.i, su = aperti.has(x.i);
