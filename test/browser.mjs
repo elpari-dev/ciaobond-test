@@ -180,34 +180,42 @@ const prove = {
     assert.equal(await p.evaluate(() => window.colpito), undefined);
     assert.deepEqual(p.errori, []);
   },
-  async 'scheda: si apre, si torna dove si era, vale per tutti i titoli'() {
+  async 'pannello: si apre, cambia titolo, si chiude in ogni modo, lista ferma'() {
     for (const [w, l] of [[1280, 'en'], [390, 'it']]) {
-      const p = await apri(w, l), D = await dati(p);
+      const p = await apri(w, l), aperto = () => p.isVisible('#drawer');
       if (w <= 600) await p.click('#f-apri');
       await p.selectOption('#c', 'DE');
-      const riga = p.locator('.tab .r').nth(15), i = (await riga.getAttribute('href')).slice(1);
+      const riga = p.locator('.tab .r').nth(15), altra = p.locator('.tab .r').nth(16), i = (await riga.getAttribute('href')).slice(1), i2 = (await altra.getAttribute('href')).slice(1);
       await riga.scrollIntoViewIfNeeded();
       await p.waitForTimeout(100);
       const dove = await p.evaluate(() => scrollY);
       assert.ok(dove > 100);
-      for (const torna of [() => p.goBack(), () => p.click('.indietro')]) {
-        await riga.click();
-        await p.waitForSelector('#scheda h1');
-        assert.match(await p.innerText('#scheda'), new RegExp(i));
-        assert.equal(await p.evaluate(() => scrollY), 0);
-        assert.equal(await p.evaluate(() => document.activeElement.tagName), 'H1');
-        assert.equal(await p.isVisible('#elenco'), false);
-        await torna();
+      const modi = [() => p.goBack(), () => p.click('.chiudi'), () => p.keyboard.press('Escape'), ...(w > 600 ? [() => p.mouse.click(8, 400)] : [])];
+      for (const chiudi of modi) {
+        await riga.click({ position: { x: 60, y: 12 } });
+        assert.ok(await aperto());
+        assert.match(await p.innerText('#drawer'), new RegExp(i));
+        assert.equal(await p.evaluate(() => document.activeElement.id), 'd-nome');
+        assert.equal(new URL(p.url()).hash, '#' + i);
+        assert.equal((await p.locator('#drawer').boundingBox()).width, w > 600 ? 500 : w);
+        if (w > 600) {
+          await altra.click({ position: { x: 60, y: 12 } });
+          assert.ok(await aperto());
+          assert.match(await p.innerText('#drawer'), new RegExp(i2));
+          assert.equal(await altra.getAttribute('aria-current'), 'true');
+          assert.equal(await p.locator('.r[aria-current]').count(), 1);
+        } else assert.equal(await p.evaluate(() => document.querySelector('#elenco').inert), true);
+        await p.click('#sim label'); // un clic dentro non chiude
+        await p.evaluate(() => { const d = document.querySelector('#drawer'); d.scrollTop = d.scrollHeight; });
+        assert.ok((await p.locator('.chiudi').boundingBox()).y < 40, 'X sempre a portata');
+        assert.ok(await aperto());
+        await chiudi();
         await p.waitForTimeout(150);
-        assert.equal(await p.isVisible('#scheda'), false);
+        assert.equal(await aperto(), false);
+        assert.equal(new URL(p.url()).hash, '');
+        assert.equal(await p.evaluate(() => document.querySelector('#elenco').inert), false);
         assert.ok(Math.abs((await p.evaluate(() => scrollY)) - dove) < 5, 'stesso punto della lista');
         assert.equal(await p.inputValue('#c'), 'DE');
-      }
-      for (const x of D) {
-        await p.evaluate(h => { location.hash = h; }, x.i);
-        const e = await p.evaluate(async h => { while (!document.querySelector('#scheda').innerText.includes(h)) await new Promise(r => setTimeout(r, 1)); return [document.querySelector('#scheda').innerText, document.documentElement.scrollWidth]; }, x.i);
-        assert.ok(!/undefined|NaN|null|\{\w\}/.test(e[0]), x.i + e[0]);
-        assert.equal(e[1], w, x.i);
       }
       await p.click('#nav a >> nth=1');
       await p.waitForSelector('#scheda .metodo');
@@ -217,9 +225,53 @@ const prove = {
       assert.deepEqual(p.errori, []);
     }
     const p = await apri(1280, 'en', { coda: '#IT0003934657' });
-    const x = (await dati(p)).find(b => b.i === 'IT0003934657'), testo = await p.innerText('#scheda');
+    assert.match(await p.innerText('#drawer'), /IT0003934657/);
+    await p.keyboard.press('Escape');
+    assert.equal(await p.isVisible('#drawer'), false);
+    assert.equal(new URL(p.url()).hash, '');
+  },
+  async 'pannello: ogni titolo, nelle due lingue, senza buchi ne\' testi fuori posto'() {
+    await Promise.all([[1280, 'en'], [320, 'it']].map(async ([w, l]) => {
+      const p = await apri(w, l);
+      const male = await p.evaluate(() => {
+        const out = [], d = document.querySelector('#drawer');
+        for (const x of vivi) {
+          history.replaceState(null, '', '#' + x.i); vista(true);
+          d.querySelectorAll('details').forEach(e => { e.open = true; });
+          const s = d.innerText, n = d.querySelectorAll('tbody tr').length, [, fonte] = CEDOLE[x.i] ?? [];
+          if (!s.includes(x.i) || /undefined|NaN|null|Infinity|\{\w\}/.test(s)) out.push(x.i + ' testo');
+          if (d.scrollWidth > d.clientWidth || [...d.querySelectorAll('dd,dt,td,h2,p,.btn,label')].some(e => e.offsetParent && getComputedStyle(e).display !== 'inline' && e.scrollWidth > e.clientWidth + 1)) out.push(x.i + ' largo');
+          if (!!n !== !!(fonte && x.k !== 'zero')) out.push(x.i + ' date senza fonte');
+          if (!!d.querySelector('#sim') === ['infl', 'float'].includes(x.k)) out.push(x.i + ' simulatore');
+        }
+        return out;
+      });
+      assert.deepEqual(male, []);
+      assert.deepEqual(p.errori, []);
+    }));
+  },
+  async 'pannello: simulatore, calendario, copia'() {
+    const p = await apri(1280, 'en', { coda: '#IT0005633794', permissions: ['clipboard-read', 'clipboard-write'] }), conto = () => p.innerText('#esito');
     const soldi = v => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(v);
-    for (const s of [soldi((x.p + x.rateo) * 10), soldi(40), soldi(1000), x.y.toFixed(2) + '%']) assert.ok(testo.includes(s), s);
+    await p.fill('#s-d', '2027-01-04');
+    await p.fill('#s-p', '99.955');
+    // a mano: 9 lotti, 134 giorni di rateo su 184, una cedola da 1,275
+    const costo = 90 * (99.955 + (1.275 * 134) / 184);
+    for (const s of [soldi(9000), soldi(costo), soldi(114.75), soldi(9114.75), '+' + soldi(9114.75 - costo), '6 Jan 2027', '1 payment']) assert.ok((await conto()).includes(s), s + '\n' + (await conto()));
+    await p.fill('#s-p', '105');
+    assert.match(await conto(), /Gross loss/);
+    await p.click('[data-v="1000"]');
+    assert.match(await conto(), /not enough/);
+    await p.fill('#s-a', '');
+    assert.match(await conto(), /Enter an amount/);
+    await p.fill('#s-a', '5000'); await p.fill('#s-d', '2027-02-24');
+    assert.match(await conto(), /Too close to maturity/);
+    assert.match(await p.innerText('#drawer table'), /25 Feb 2027\s+1\.275/);
+    assert.match(await p.innerText('#drawer'), /Twice a year/);
+    await p.click('#copia');
+    await p.waitForFunction(() => document.querySelector('#copia').textContent === 'Copied');
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'IT0005633794');
+    assert.deepEqual(p.errori, []);
   },
   async 'lingua e filtri: dal browser, ricordati, nell\'indirizzo'() {
     for (const [locale, l] of [['it-IT', 'it'], ['de-DE', 'en'], ['en-US', 'en']]) assert.equal(await (await apri(1280, '', { locale })).getAttribute('html', 'lang'), l);
@@ -244,7 +296,7 @@ const prove = {
     assert.ok(D.length < TOT && D.every(x => x.m > dopo && x.y === null));
   },
   async 'file mancante: lo dice e offre di riprovare'() {
-    for (const n of ['testi', 'dati', 'prezzi', 'rendimento', 'cerca', 'scheda', 'mock']) {
+    for (const n of ['testi', 'dati', 'cedole', 'prezzi', 'rendimento', 'cerca', 'scheda', 'mock']) {
       const p = await browser.newPage({ locale: 'it-IT' });
       await p.route(`**/${n}.js*`, r => r.abort());
       await p.goto(url);

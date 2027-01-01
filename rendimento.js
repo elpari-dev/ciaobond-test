@@ -53,22 +53,16 @@ const RENDIMENTO = (() => {
 
   const cedoleAnno = x => (['zero', 'single'].includes(x.k) ? 0 : (x.f ?? FREQ[x.c] ?? 0));
 
-  /** { y: % annua lorda, rateo } oppure { no: 'price' | 'inflation' | 'floating' | 'terms' | 'short' | 'exdiv' } */
-  function lordo(x) {
-    if (x.k === 'infl') return { no: 'inflation' };
-    if (x.k === 'float') return { no: 'floating' };
-    if (!x.p || !x.t) return { no: 'price' };
-    const f = ['zero', 'single'].includes(x.k) ? 1 : (x.f ?? FREQ[x.c]);
-    if (!f || x.r === null || x.r === undefined || (x.k === 'step' && !x.a)) return { no: 'terms' };
-    const s = regolamento(x.t.slice(0, 10)), fine = day(x.m);
-    if (fine - s < MINIMO) return { no: 'short' };
+  /** Cedole che spettano a chi regola il giorno s: { date, prima (inizio del periodo in corso), cedola(i), rateo, f, manca } oppure { no } */
+  function piano(x, s) {
+    const fine = day(x.m), f = ['zero', 'single'].includes(x.k) ? 1 : (x.f ?? FREQ[x.c]);
+    if (!f || x.r === null || x.r === undefined || (x.k === 'step' && !x.a) || (x.k === 'single' && !x.s)) return { no: 'terms' };
     const date = [];
     let prima = fine;
     for (let k = 1; prima > s; k++) {
       date.unshift(prima);
       prima = shift(x.m, (-12 / f) * k);
     }
-    if (x.c === 'GB' && x.r > 0 && date[0] - s <= STACCO_GB) return { no: 'exdiv' };
     const conta = G360.has(x.u) ? g360 : (a, b) => b - a,
       manca = conta(s, date[0]) / conta(prima, date[0]), // quota del periodo in corso
       ultimo = date.length - 1;
@@ -76,13 +70,49 @@ const RENDIMENTO = (() => {
     const cedola = i =>
       x.k === 'zero' ? 0 : x.k === 'single' ? (i === ultimo ? x.r : 0) : (x.a ? x.a[x.a.length - 1 - Math.floor((ultimo - i) / f)] : x.r) / f;
     // La cedola unica matura in proporzione a tutta la vita del titolo: serve la data di partenza
-    let rateo = cedola(0) * (1 - manca);
-    if (x.k === 'single') {
-      if (!x.s) return { no: 'terms' };
-      rateo = (x.r * (s - day(x.s))) / (fine - day(x.s));
-    }
-    const y = tasso(x.p + rateo, date.map((_, i) => [(manca + i) / f, cedola(i) + (i === ultimo ? 100 : 0)]));
+    const rateo = x.k === 'single' ? (x.r * (s - day(x.s))) / (fine - day(x.s)) : cedola(0) * (1 - manca);
+    return { date, prima, cedola, rateo, f, manca };
+  }
+  const stacco = (x, date, s) => x.c === 'GB' && x.r > 0 && date[0] - s <= STACCO_GB;
+
+  /** { y: % annua lorda, rateo } oppure { no: 'price' | 'inflation' | 'floating' | 'terms' | 'short' | 'exdiv' } */
+  function lordo(x) {
+    if (x.k === 'infl') return { no: 'inflation' };
+    if (x.k === 'float') return { no: 'floating' };
+    if (!x.p || !x.t) return { no: 'price' };
+    const s = regolamento(x.t.slice(0, 10)), corto = day(x.m) - s < MINIMO;
+    if (day(x.m) <= s) return { no: 'short' };
+    const q = piano(x, s);
+    if (q.no) return q;
+    if (corto) return { no: 'short' };
+    if (stacco(x, q.date, s)) return { no: 'exdiv' };
+    const { date, cedola, rateo, f, manca } = q,
+      y = tasso(x.p + rateo, date.map((_, i) => [(manca + i) / f, cedola(i) + (i === date.length - 1 ? 100 : 0)]));
     return y === null ? { no: 'terms' } : { y: y * 100, rateo };
+  }
+
+  /** Cedole dopo il giorno oggi, per 100 di nominale: { prima: inizio del periodo in corso, date: [[giorno, importo]] } */
+  function cedole(x, oggi) {
+    const { date, prima, cedola } = piano({ ...x, r: x.r ?? 0 }, day(oggi));
+    return { prima: iso(prima), date: date.map((d, i) => [iso(d), cedola(i)]).filter(([, v]) => x.k !== 'single' || v) };
+  }
+
+  /** Quanto si paga e quanto si incassa comprando con una somma, al prezzo secco p, con un ordine dato il giorno quando. Solo cedole note */
+  function investi(x, somma, p, quando, lotto) {
+    let n = day(quando);
+    while (!target(n)) n++; // ordine in un giorno di chiusura: si esegue il primo giorno utile
+    const s = regolamento(iso(n));
+    if (s >= day(x.m)) return { no: 'late' };
+    const q = piano(x, s);
+    if (q.no) return q;
+    if (stacco(x, q.date, s)) return { no: 'exdiv' };
+    const minimo = ((p + q.rateo) * lotto) / 100,
+      nominale = Math.floor(somma / minimo + 1e-9) * lotto,
+      valori = q.date.map((_, i) => q.cedola(i)).filter(Boolean),
+      cedoleTot = (valori.reduce((a, b) => a + b, 0) * nominale) / 100,
+      rateo = (q.rateo * nominale) / 100,
+      costo = (p * nominale) / 100 + rateo;
+    return { regola: iso(s), minimo, nominale, rateo, costo, resto: somma - costo, quante: valori.length, cedole: cedoleTot, incassi: cedoleTot + nominale, utile: cedoleTot + nominale - costo };
   }
 
   // Quanto fidarsi del prezzo. Soglie provate su 95 schede di Borsa Italiana del 30/12/2026: vedi RENDIMENTO.md
@@ -129,5 +159,5 @@ const RENDIMENTO = (() => {
       peggio.e.dubbio = 'off';
     }
   }
-  return { lordo, valuta, cedoleAnno, regolamento: c => iso(regolamento(c)), FREQ };
+  return { lordo, valuta, cedole, investi, cedoleAnno, regolamento: c => iso(regolamento(c)), FREQ };
 })();

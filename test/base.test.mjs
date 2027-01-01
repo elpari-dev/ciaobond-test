@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 const leggi = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const { B, T, R, PREZZI, CERCA } = new Function(['dati.js', 'prezzi.js', 'testi.js', 'rendimento.js', 'cerca.js'].map(leggi).join(';') + ';return { B, T, R: RENDIMENTO, PREZZI, CERCA }')();
+const { B, T, R, PREZZI, CERCA, CEDOLE } = new Function(['dati.js', 'cedole.js', 'prezzi.js', 'testi.js', 'rendimento.js', 'cerca.js'].map(leggi).join(';') + ';return { B, T, R: RENDIMENTO, PREZZI, CERCA, CEDOLE }')();
 const vivi = B.filter(b => b.m > PREZZI.giorno);
 for (const b of vivi) [b.p, b.t, ...b.q] = PREZZI.p[b.i] ?? [null, null];
 const vicino = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} invece di ${b}`);
@@ -40,6 +40,37 @@ test('senza dati certi non da\' un numero', () => {
   assert.deepEqual(R.lordo(x({ m: '2027-01-29' })), { no: 'short' });
   assert.ok('y' in R.lordo(x({ m: '2027-01-30' })));
   assert.deepEqual(R.lordo(x({ c: 'GB', u: 'GBP', m: '2030-01-07' })), { no: 'exdiv' });
+});
+test('simulatore: conto a mano con rateo, lotti interi e cedole che restano', () => {
+  // BTP 2,55% 25/2/2027, ordine 4/1/2027, regolamento 6/1: dal 25/8 sono 134 giorni su 184
+  const r = R.investi(x({ c: 'IT', r: 2.55, m: '2027-02-25' }), 10000, 99.955, '2027-01-04', 1000), rateo = (1.275 * 134) / 184;
+  assert.equal(r.regola, '2027-01-06');
+  assert.equal(r.nominale, 9000); // per 10.000 servirebbero 10.088 euro
+  vicino(r.costo, 90 * (99.955 + rateo));
+  vicino(r.cedole, 90 * 1.275);
+  vicino(r.utile, 90 * (101.275 - 99.955 - rateo));
+  vicino(r.resto, 10000 - r.costo);
+});
+test('simulatore: piu\' cedole, zero coupon, perdita, casi in cui non si calcola', () => {
+  const a = R.investi(x({ r: 3, m: '2030-12-31' }), 10000, 100, '2026-12-29', 1000); // regola il giorno della cedola
+  assert.deepEqual([a.nominale, a.quante, a.rateo], [10000, 4, 0]);
+  vicino(a.utile, 1200);
+  vicino(R.investi(x({ k: 'zero', r: 0 }), 1000, 80, '2026-12-29', 1000).utile, 200);
+  assert.ok(R.investi(x({ r: 0.5, m: '2027-12-31' }), 10000, 101, '2026-12-29', 100).utile < 0);
+  vicino(R.investi(x({ c: 'IT', k: 'step', f: 1, r: 2, a: [2, 2, 2, 3, 4], m: '2028-12-31' }), 1000, 100, '2026-12-29', 1000).cedole, 70);
+  assert.equal(R.investi(x(), 999, 100, '2026-12-29', 1000).nominale, 0);
+  assert.equal(R.investi(x(), 1000, 100, '2027-01-02', 1000).regola, '2027-01-06'); // sabato: si esegue lunedi'
+  assert.deepEqual(R.investi(x({ m: '2026-12-31' }), 1000, 100, '2026-12-29', 1000), { no: 'late' });
+  assert.deepEqual(R.investi(x({ c: 'GB', m: '2030-01-07' }), 1000, 100, '2026-12-29', 1000), { no: 'exdiv' });
+});
+test('calendario: fine mese, date dopo oggi, titoli con fonte ufficiale', () => {
+  assert.deepEqual(R.cedole(x({ c: 'IT', r: 2, m: '2028-08-31' }), '2027-02-28').date, [['2027-08-31', 1], ['2028-02-29', 1], ['2028-08-31', 1]]);
+  for (const b of B) {
+    const [emesso, fonte] = CEDOLE[b.i] ?? [];
+    assert.ok(!emesso || emesso < b.m, b.i);
+    assert.ok(!fonte || (b.k !== 'zero' && T.en.sources[fonte] && R.cedole(b, PREZZI.giorno).date.every(([d]) => d > PREZZI.giorno && d <= b.m)), b.i);
+  }
+  assert.deepEqual(R.cedole(B.find(b => b.i === 'IT0005633794'), '2026-12-30').date, [['2027-02-25', 1.275]]);
 });
 test('dati: rendimenti plausibili, titoli unici, indicizzati riconosciuti', () => {
   assert.equal(new Set(B.map(b => b.i)).size, B.length);

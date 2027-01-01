@@ -8,7 +8,10 @@ const KT = { fixed: ['fixed'], step: ['step', 'stepx'], infl: ['infl'], float: [
 const FASCE = [[0, 1], [1, 3], [3, 5], [5, 10], [10, 200]];
 const FERMI = 5; // giorni senza prezzi nuovi dopo i quali si avvisa: i ponti piu' lunghi ne durano 5
 const vivi = B.filter(x => x.m > OGGI); // i titoli scaduti spariscono da soli
-for (const x of vivi) [x.p, x.t, ...x.q] = PREZZI.p[x.i] ?? [null, null];
+for (const x of vivi) {
+  [x.p, x.t, ...x.q] = PREZZI.p[x.i] ?? [null, null];
+  [x.emesso, x.fonte] = CEDOLE[x.i] ?? [];
+}
 for (const [x, r] of RENDIMENTO.valuta(vivi, OGGI)) {
   x.y = r.y ?? null;
   x.no = r.no; // perche' il rendimento non c'e'
@@ -127,7 +130,7 @@ function page() {
 <div class="filters cat" id="box"><label>${t.search}<input id="q" type="search" placeholder="${t.ph}"></label><button class="btn" id="f-apri" aria-expanded="false" aria-controls="box">${t.filters}</button>
 ${sel('c', t.country, [['', t.allCountry], ...paesi.map(([c, n]) => [c, `${n} (${c})`])], F.c)}${sel('m', t.maturity, [['', t.allMaturity], ...t.mat.map((n, i) => [String(i), n])], F.m)}${sel('u', t.currency, [['', t.allCurrency], ...valute], F.u)}${sel('k', t.type, [['', t.allType], ...Object.keys(KT).map(k => [k, t[k]])], F.k)}
 ${sel('s', t.sort, Object.entries(COL).flatMap(([k, [n]]) => [[k + '1', t[n] + ' ↑'], [k + '-1', t[n] + ' ↓']]), S.join(''), 'ord')}</div></section>
-<section class="band"><p id="n" class="sr" role="status"></p><button class="btn" id="x">${t.clear}</button><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section></div><div id="scheda" hidden></div>`;
+<section class="band"><p id="n" class="sr" role="status"></p><button class="btn" id="x">${t.clear}</button><details class="come" id="come"><summary>${t.howTitle}</summary><ul>${t.how.map(r => `<li>${r}</li>`).join('')}</ul></details><div class="r cap" id="cap"></div><ul class="tab" id="l"></ul><p id="piu" style="margin:24px 0 0"></p></section></div><div id="scheda" hidden></div><div id="velo" hidden></div><aside id="drawer" role="dialog" aria-labelledby="d-nome" hidden></aside>`;
   $('#q').value = F.q;
   $('#q').oninput = e => { F.q = e.target.value; show = 40; lista(); };
   for (const k of 'cmuk') $('#' + k).onchange = e => { F[k] = e.target.value; show = 40; lista(); };
@@ -182,6 +185,7 @@ function lista() {
     }
   });
   $('#l').innerHTML = r.slice(0, show).map(riga).join('') || `<li><h2>${t.none}</h2></li>`;
+  if (aperto) document.querySelector(`.r[href="#${aperto.i}"]`)?.setAttribute('aria-current', 'true');
   $('#piu').innerHTML = r.length > show ? `<button class="btn main">${f(t.more, { n: r.length - show })}</button>` : '';
   const m = $('#piu button');
   if (m) m.onclick = () => { show = 9999; lista(); };
