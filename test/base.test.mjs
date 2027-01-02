@@ -72,6 +72,46 @@ test('calendario: fine mese, date dopo oggi, titoli con fonte ufficiale', () => 
   }
   assert.deepEqual(R.cedole(B.find(b => b.i === 'IT0005633794'), '2026-12-30').date, [['2027-02-25', 1.275]]);
 });
+test('cedole crescenti: la fase cambia il giorno dell\'anniversario', () => {
+  const b = i => B.find(x => x.i === i), v = (i, d) => { const { r, z, k } = R.inVigore(b(i), d); return [r, z, k]; };
+  assert.deepEqual(v('IT0005583486', '2027-03-04'), [3.25, [4], 'step']);
+  assert.deepEqual(v('IT0005583486', '2027-03-05'), [4, [], 'fixed']);
+  assert.deepEqual(v('IT0005594483', '2027-05-13'), [3.35, [3.9], 'step']);
+  assert.deepEqual(v('IT0005594483', '2027-05-14'), [3.9, [], 'fixed']);
+  assert.deepEqual(v('IT0005672024', '2027-01-02'), [2.6, [3.1, 4], 'step']); // tre fasi
+  for (const x of B.filter(x => x.a)) {
+    const e = CEDOLE[x.i][0];
+    assert.equal(+x.m.slice(0, 4) - +e.slice(0, 4), x.a.length, x.i); // un tasso per anno, emissione e scadenza lo stesso giorno
+    assert.equal(x.m.slice(5), e.slice(5), x.i);
+    x.a.forEach((tasso, n) => {
+      const inizio = +e.slice(0, 4) + n + e.slice(4), prima = new Date(Date.parse(inizio) - 864e5).toISOString().slice(0, 10);
+      assert.equal(R.inVigore(x, inizio).r, tasso, x.i + inizio);
+      if (n) assert.equal(R.inVigore(x, prima).r, x.a[n - 1], x.i + prima);
+    });
+    // la cedola mostrata e' quella che paga il periodo in corso
+    for (const d of ['2027-01-02', '2027-03-05', '2027-05-14', '2029-01-01'].filter(d => d < x.m)) assert.ok(Math.abs(R.cedole(x, d).date[0][1] * x.f - R.inVigore(x, d).r) < 1e-9, x.i + d);
+  }
+});
+test('CCTeu: la cedola vale solo nel suo periodo, poi non e\' disponibile', () => {
+  const l = B.filter(x => x.n === 'CCTeu');
+  assert.equal(l.length, 9);
+  const spread = { IT0005534984: 0.8, IT0005451361: 0.65, IT0005491250: 0.75, IT0005554982: 1.15, IT0005594467: 1.05, IT0005620460: 1.1, IT0005652828: 1.05, IT0005680753: 0.8, IT0005707689: 0.8 };
+  for (const x of l) {
+    // senza un giorno di fine una cedola variabile non si mostra; quel giorno e' un pagamento del titolo
+    assert.ok([4, 10].includes(+x.v.slice(5, 7)) && x.v.endsWith('-15'), x.i);
+    if (x.v === '2027-04-15') assert.equal(x.r, +(2.905 + spread[x.i]).toFixed(3), x.i);
+    const prima = new Date(Date.parse(x.v) - 864e5).toISOString().slice(0, 10);
+    assert.equal(R.inVigore(x, prima).r, x.r);
+    assert.equal(R.inVigore(x, x.v).r, null);
+  }
+  assert.equal(R.inVigore(x({ k: 'float', r: 3 }), '2027-01-01').r, null);
+});
+test('importi scritti a mano: all\'italiana e all\'inglese', () => {
+  const s = leggi('scheda.js'), i = s.indexOf('function numero'), numero = new Function(s.slice(i, s.indexOf('\nconst voce')) + ';return numero')();
+  for (const [a, b] of [['10.000', 10000], ['10,000', 10000], ['10000', 10000], ['10 000', 10000], ['10.000,50', 10000.5], ['10,000.50', 10000.5], ['1.000.000', 1e6], ['2500,5', 2500.5], ['€ 10.000', 10000]]) assert.equal(numero(a, true), b, a);
+  for (const a of ['', 'abc', '-5', '10.00.000', '1.0000', '10.000.00']) assert.ok(Number.isNaN(numero(a, true)), a);
+  for (const [a, b] of [['99,955', 99.955], ['99.955', 99.955], ['101,2', 101.2], ['100', 100]]) assert.equal(numero(a, false), b, a);
+});
 test('dati: rendimenti plausibili, titoli unici, indicizzati riconosciuti', () => {
   assert.equal(new Set(B.map(b => b.i)).size, B.length);
   const e = R.valuta(vivi, PREZZI.giorno);

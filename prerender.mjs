@@ -6,7 +6,10 @@ const leggi = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 const { B: tutti, T, RENDIMENTO, PREZZI, piede } = new Function(['dati.js', 'prezzi.js', 'testi.js', 'rendimento.js'].map(leggi).join(';') + ';return { B, T, RENDIMENTO, PREZZI, piede }')();
 // Al giorno dei prezzi, non a oggi: cosi' a dati uguali la pagina scritta e' uguale
 const B = tutti.filter(x => x.m > PREZZI.giorno);
-for (const x of B) [x.p, x.t, ...x.q] = PREZZI.p[x.i] ?? [null, null];
+for (const x of B) {
+  [x.p, x.t, ...x.q] = PREZZI.p[x.i] ?? [null, null];
+  Object.assign(x, RENDIMENTO.inVigore(x, PREZZI.giorno));
+}
 const esiti = RENDIMENTO.valuta(B, PREZZI.giorno);
 const t = T.en,
   f = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]),
@@ -19,7 +22,7 @@ const cedola = x =>
   : x.r === null ? `${t.na} (${t[x.k]})`
   : x.k === 'infl' ? f(t.plus, { r: N.format(x.r) })
   : x.k === 'single' ? `${f(t.tot, { r: N.format(x.r) })} (${t.single})`
-  : `${N.format(x.r)}%` + (x.k === 'fixed' ? '' : ` (${x.k === 'step' ? f(t.stepz, { z: N.format(x.z) }) : t[x.k]})`);
+  : `${N.format(x.r)}%` + (x.k === 'fixed' ? '' : ` (${x.k === 'step' ? f(t.stepz, { z: x.z.map(z => N.format(z)).join('%, ') }) : t[x.k]})`);
 const righe = [...B].sort((a, b) => a.m.localeCompare(b.m) || a.i.localeCompare(b.i)).map(x => {
   if (!t[x.k]) throw new Error(`${x.i}: tipo ${x.k} sconosciuto`);
   const { y, no, dubbio } = esiti.get(x), meno = Date.parse(x.m) - Date.parse(PREZZI.giorno) < 365.25 * 864e5;

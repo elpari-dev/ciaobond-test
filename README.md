@@ -29,6 +29,6 @@ Il sito di test si pubblica dal ramo `home-ux`, non da `main`: ogni push su `hom
 
 Se i prezzi si fermano, dopo 5 giorni la pagina lo scrive in alto, e dopo 7 i rendimenti spariscono.
 
-Non si aggiornano da soli: elenco dei titoli (nuove emissioni) e cedola di adesso dei CCTeu.
+Non si aggiornano da soli: elenco dei titoli (nuove emissioni) e cedola dei CCTeu. Quella scritta in `dati.js` (`r`) vale fino al giorno `v`: da allora la pagina la dà per non disponibile. Le cedole crescenti invece cambiano da sole, all'anniversario, con i tassi di `a`.
 
 Dopo una modifica: `node prerender.mjs`, poi `node --test test/base.test.mjs` e `node test/browser.mjs`.

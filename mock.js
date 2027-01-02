@@ -11,6 +11,7 @@ const vivi = B.filter(x => x.m > OGGI); // i titoli scaduti spariscono da soli
 for (const x of vivi) {
   [x.p, x.t, ...x.q] = PREZZI.p[x.i] ?? [null, null];
   [x.emesso, x.fonte] = CEDOLE[x.i] ?? [];
+  Object.assign(x, RENDIMENTO.inVigore(x, OGGI));
 }
 for (const [x, r] of RENDIMENTO.valuta(vivi, OGGI)) {
   x.y = r.y ?? null;
@@ -58,7 +59,7 @@ const cedola = x =>
   : x.k === 'infl' ? f(t.plus, { r: N.format(x.r) })
   : x.k === 'single' ? f(t.tot, { r: N.format(x.r) })
   : N.format(x.r) + '%';
-const tipo = x => (x.k === 'step' ? f(t.stepz, { z: N.format(x.z) }) : x.k === 'float' && x.r !== null ? t.floatn : t[x.k]);
+const tipo = x => (x.k === 'step' ? f(t.stepz, { z: x.z.map(z => N.format(z)).join('%, ') }) : x.k === 'float' && x.r !== null ? t.floatn : t[x.k]);
 const vicino = x => x.m < fra(1);
 const vecchio = x => x.t && x.t.slice(0, 10) < PREZZI.giorno;
 const rende = x => (x.y === null ? null : (vicino(x) ? Y1 : Y).format(x.y) + '%'),

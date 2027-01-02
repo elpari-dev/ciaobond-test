@@ -41,12 +41,12 @@ a.r:hover{background:var(--paper)}.r small{display:block;font-size:14px}.r b{fon
 #drawer>*{padding:22px 28px}#drawer section+section{border-top:1px solid var(--line)}#drawer .cima{position:relative;padding-bottom:0}#drawer p{margin:0}
 #drawer h2{margin:0 40px 4px 0;font-size:26px;overflow-wrap:anywhere}#drawer h2:focus{outline:0}#drawer h3{margin:0 0 14px}
 #drawer>.chiudi{position:sticky;float:right;top:12px;z-index:1;margin:12px 16px 0 0;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:var(--white);font:inherit;font-size:30px;line-height:1;color:var(--ink);cursor:pointer}#drawer>.chiudi:hover{background:#eff3ec}
-#copia{min-height:32px;margin-left:8px}
 .capo{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}.etichetta{font-size:14px}.resa{font-size:56px;line-height:1.1;letter-spacing:-.03em;font-weight:700;color:var(--ottanio)}.resa.senza{font-size:24px;letter-spacing:-.01em;color:var(--ink)}.prezzo{flex:none;text-align:right}.prezzo b{font-size:20px;font-weight:600;line-height:1.5}
 .badge{width:fit-content;margin-top:10px!important;padding:2px 12px;border-radius:14px;background:var(--paper);font-size:14px;font-weight:600}.motivo{margin-top:8px!important}
 .dati{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;margin:0}.dati dt,.dati small,.conto small{font-size:14px}.dati dd{margin:0;font-weight:600}.dati small,.conto small{display:block;font-weight:400}
 .tagli{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.tagli .btn{min-height:40px;padding:0 14px}.tagli [aria-pressed=true]{background:var(--ottanio);border-color:var(--ottanio);color:#fff}.due{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-#esito{margin:18px 0 12px}.conto{margin:0;padding:6px 18px;border-radius:18px;background:#eff3ec;font-variant-numeric:tabular-nums}.conto>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:9px 0}.conto dd{display:contents;font-weight:600}.conto small{width:100%}.conto .tot{border-top:1px solid var(--ink);font-size:20px;font-weight:700;color:var(--ottanio)}.conto .tot.perdita{color:#b3122f}
+#esito{margin:18px 0 12px}.conto{margin:0;padding:6px 18px;border-radius:18px;background:#eff3ec;font-variant-numeric:tabular-nums}.conto>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:9px 0}.conto dd{display:contents;font-weight:600}.conto small{width:100%}.conto .tot{border-top:1px solid var(--ink);font-size:20px;font-weight:700;color:var(--ottanio)}.conto .tot.perdita{color:#b3122f}.conto .tot.incerto{color:var(--ink);font-weight:600}
+.avviso{margin-bottom:12px;padding:12px 18px;border:1.5px solid var(--ink);border-radius:18px}
 #drawer table{font-variant-numeric:tabular-nums}#drawer td,#drawer th{padding:9px 0;font-size:15px}#drawer tbody tr:hover{background:none}#drawer table+.hint,#drawer .come+.hint,#drawer p+table,#drawer p+p:not([class]){margin-top:12px}#drawer .come{margin:0}#drawer .come table{margin-top:4px}
 @media(max-width:600px){#drawer{width:100%}#drawer>*{padding:20px 16px}#drawer>.chiudi{margin-right:8px}html:has(#drawer:not([hidden])){overflow:hidden}}
 .metodo{max-width:76ch;margin:0;padding-left:20px}.metodo li{margin-bottom:10px}
@@ -331,7 +331,7 @@ footer p{max-width:44ch}footer a{color:var(--ink)}
 <tr><td>Ireland</td><td>IE00BMQ5JL65</td><td>Ireland</td><td>EUR</td><td>No</td><td>18 Oct 2031</td><td>86.62</td><td>Price too old</td><td>22 Dec 2026</td></tr>
 <tr><td>Austria</td><td>AT0000A3V200</td><td>Austria</td><td>EUR</td><td>2.85%</td><td>20 Oct 2031</td><td>98.32</td><td>3.23%</td><td>29 Dec 2026</td></tr>
 <tr><td>OLO</td><td>BE0000352618</td><td>Belgium</td><td>EUR</td><td>No</td><td>22 Oct 2031</td><td>84.04</td><td>3.69%</td><td>30 Dec 2026</td></tr>
-<tr><td>BTP Valore</td><td>IT0005735201</td><td>Italy</td><td>EUR</td><td>3.75% (Step-up, then 4.75%)</td><td>27 Oct 2031</td><td>101.59</td><td>3.82%</td><td>30 Dec 2026</td></tr>
+<tr><td>BTP Valore</td><td>IT0005735201</td><td>Italy</td><td>EUR</td><td>3.75% (Step-up, then 4.2%, 4.75%)</td><td>27 Oct 2031</td><td>101.59</td><td>3.82%</td><td>30 Dec 2026</td></tr>
 <tr><td>BTP Valore Insieme</td><td>IT0005735227</td><td>Italy</td><td>EUR</td><td>22.7% in total (One payment at maturity)</td><td>27 Oct 2031</td><td>101.53</td><td>3.83%</td><td>30 Dec 2026</td></tr>
 <tr><td>BTP</td><td>IT0005542359</td><td>Italy</td><td>EUR</td><td>4%</td><td>30 Oct 2031</td><td>101.31</td><td>3.73%</td><td>30 Dec 2026</td></tr>
 <tr><td>Obligación</td><td>ES0000012I32</td><td>Spain</td><td>EUR</td><td>0.5%</td><td>31 Oct 2031</td><td>87.49</td><td>3.35%</td><td>30 Dec 2026</td></tr>
@@ -344,7 +344,7 @@ footer p{max-width:44ch}footer a{color:var(--ink)}
 <tr><td>Greece</td><td>GR0133010232</td><td>Greece</td><td>EUR</td><td>4.3%</td><td>24 Feb 2032</td><td>103.84</td><td>3.47% (Uncertain price)</td><td>30 Dec 2026</td></tr>
 <tr><td>OAT</td><td>FR0014018OI0</td><td>France</td><td>EUR</td><td>3.25%</td><td>25 Feb 2032</td><td>96.40</td><td>4.04%</td><td>30 Dec 2026</td></tr>
 <tr><td>BTP</td><td>IT0005094088</td><td>Italy</td><td>EUR</td><td>1.65%</td><td>1 Mar 2032</td><td>90.19</td><td>3.80%</td><td>30 Dec 2026</td></tr>
-<tr><td>BTP Valore</td><td>IT0005696338</td><td>Italy</td><td>EUR</td><td>2.6% (Step-up, then 3.8%)</td><td>10 Mar 2032</td><td>96.73</td><td>4.03%</td><td>30 Dec 2026</td></tr>
+<tr><td>BTP Valore</td><td>IT0005696338</td><td>Italy</td><td>EUR</td><td>2.6% (Step-up, then 3.2%, 3.8%)</td><td>10 Mar 2032</td><td>96.73</td><td>4.03%</td><td>30 Dec 2026</td></tr>
 <tr><td>OLO</td><td>BE0000326356</td><td>Belgium</td><td>EUR</td><td>4%</td><td>28 Mar 2032</td><td>101.05</td><td>3.77%</td><td>30 Dec 2026</td></tr>
 <tr><td>Finland</td><td>FI4000591862</td><td>Finland</td><td>EUR</td><td>2.625%</td><td>15 Apr 2032</td><td>96.46</td><td>3.37% (Uncertain price)</td><td>29 Dec 2026</td></tr>
 <tr><td>CCTeu</td><td>IT0005594467</td><td>Italy</td><td>EUR</td><td>3.955% (Floating)</td><td>15 Apr 2032</td><td>101.96</td><td>Depends on rates</td><td>30 Dec 2026</td></tr>
@@ -367,7 +367,7 @@ footer p{max-width:44ch}footer a{color:var(--ink)}
 <tr><td>Austria</td><td>AT0000A3NY15</td><td>Austria</td><td>EUR</td><td>2.8%</td><td>20 Sept 2032</td><td>97.42</td><td>3.30% (Uncertain price)</td><td>23 Dec 2026</td></tr>
 <tr><td>Ireland</td><td>IE00BMD03L28</td><td>Ireland</td><td>EUR</td><td>0.35%</td><td>18 Oct 2032</td><td>85.09</td><td>3.21% (Uncertain price)</td><td>29 Dec 2026</td></tr>
 <tr><td>OAT</td><td>FR0000187635</td><td>France</td><td>EUR</td><td>5.75%</td><td>25 Oct 2032</td><td>108.17</td><td>4.13%</td><td>30 Dec 2026</td></tr>
-<tr><td>BTP Valore</td><td>IT0005672024</td><td>Italy</td><td>EUR</td><td>2.6% (Step-up, then 4%)</td><td>28 Oct 2032</td><td>95.98</td><td>4.06%</td><td>30 Dec 2026</td></tr>
+<tr><td>BTP Valore</td><td>IT0005672024</td><td>Italy</td><td>EUR</td><td>2.6% (Step-up, then 3.1%, 4%)</td><td>28 Oct 2032</td><td>95.98</td><td>4.06%</td><td>30 Dec 2026</td></tr>
 <tr><td>Obligación</td><td>ES0000012K61</td><td>Spain</td><td>EUR</td><td>2.55%</td><td>31 Oct 2032</td><td>95.25</td><td>3.46%</td><td>30 Dec 2026</td></tr>
 <tr><td>Bund</td><td>DE000BU27014</td><td>Germany</td><td>EUR</td><td>2.5%</td><td>15 Nov 2032</td><td>96.76</td><td>3.11%</td><td>30 Dec 2026</td></tr>
 <tr><td>BTP</td><td>IT0005668220</td><td>Italy</td><td>EUR</td><td>3.25%</td><td>15 Nov 2032</td><td>96.69</td><td>3.92%</td><td>30 Dec 2026</td></tr>
@@ -512,7 +512,7 @@ footer p{max-width:44ch}footer a{color:var(--ink)}
 <tr><td>BTP</td><td>IT0005433195</td><td>Italy</td><td>EUR</td><td>0.95%</td><td>1 Mar 2037</td><td>72.48</td><td>4.37%</td><td>30 Dec 2026</td></tr>
 <tr><td>Austria</td><td>AT0000A04967</td><td>Austria</td><td>EUR</td><td>4.15%</td><td>15 Mar 2037</td><td>104.76</td><td>3.58%</td><td>30 Dec 2026</td></tr>
 <tr><td>OT</td><td>PTOTE5OE0007</td><td>Portugal</td><td>EUR</td><td>4.1%</td><td>15 Apr 2037</td><td>102.79</td><td>3.77%</td><td>30 Dec 2026</td></tr>
-<tr><td>BTP Futura</td><td>IT0005442097</td><td>Italy</td><td>EUR</td><td>1.2% (Step-up, then 2%)</td><td>27 Apr 2037</td><td>76.48</td><td>4.58%</td><td>30 Dec 2026</td></tr>
+<tr><td>BTP Futura</td><td>IT0005442097</td><td>Italy</td><td>EUR</td><td>1.2% (Step-up, then 1.65%, 2%)</td><td>27 Apr 2037</td><td>76.48</td><td>4.58%</td><td>30 Dec 2026</td></tr>
 <tr><td>Ireland</td><td>IE00BV8C9B83</td><td>Ireland</td><td>EUR</td><td>1.7%</td><td>15 May 2037</td><td>85.15</td><td>Price too old</td><td>21 Dec 2026</td></tr>
 <tr><td>OLO</td><td>BE0000344532</td><td>Belgium</td><td>EUR</td><td>1.45%</td><td>22 Jun 2037</td><td>76.09</td><td>4.34%</td><td>30 Dec 2026</td></tr>
 <tr><td>OAT</td><td>FR0014017Z10</td><td>France</td><td>EUR</td><td>3.8%</td><td>25 Jun 2037</td><td>92.25</td><td>4.75%</td><td>30 Dec 2026</td></tr>
@@ -732,4 +732,4 @@ addEventListener('error', function (e) {
   p.innerHTML = (it ? 'Non riusciamo a caricare la pagina completa: ricerca e filtri non funzionano.' : 'We could not load the full page: search and filters are not working.') + ' <button class="btn" onclick="location.reload()">' + (it ? 'Riprova' : 'Try again') + '</button>';
   p.hidden = false;
 }, true);
-</script><script src="testi.js?v=33f4843d"></script><script src="dati.js?v=0bba1d7c"></script><script src="cedole.js?v=91e9872e"></script><script src="prezzi.js?v=6cae6b8e"></script><script src="rendimento.js?v=de105560"></script><script src="cerca.js?v=284a1de5"></script><script src="scheda.js?v=7e66b4fa"></script><script src="mock.js?v=f5a1e6dd"></script></body></html>
+</script><script src="testi.js?v=2d110469"></script><script src="dati.js?v=6b7ccbb0"></script><script src="cedole.js?v=91e9872e"></script><script src="prezzi.js?v=6cae6b8e"></script><script src="rendimento.js?v=68920660"></script><script src="cerca.js?v=284a1de5"></script><script src="scheda.js?v=a2e3ecb2"></script><script src="mock.js?v=63697bd7"></script></body></html>

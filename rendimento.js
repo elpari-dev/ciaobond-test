@@ -53,6 +53,19 @@ const RENDIMENTO = (() => {
 
   const cedoleAnno = x => (['zero', 'single'].includes(x.k) ? 0 : (x.f ?? FREQ[x.c] ?? 0));
 
+  /** Cedola in vigore il giorno oggi: { r, z, k }, da mettere al posto di quelli di dati.js.
+      x.a = tasso di ogni anno di vita: il nuovo vale dall'anniversario; z = tassi ancora da venire, k torna 'fixed' quando non sale piu'.
+      x.v = giorno in cui la cedola variabile scade: da li' il valore non si conosce, e non si tiene quello vecchio */
+  function inVigore(x, oggi) {
+    const o = day(oggi);
+    if (x.a) {
+      let n = x.a.length - 1; // anno di vita in corso
+      while (n > 0 && shift(x.m, -12 * (x.a.length - n)) > o) n--;
+      const z = [...new Set(x.a.slice(n))].slice(1);
+      return { r: x.a[n], z, k: z.length ? 'step' : 'fixed' };
+    }
+    return { r: x.k === 'float' && !(x.v && o < day(x.v)) ? null : x.r, k: x.k };
+  }
   /** Cedole che spettano a chi regola il giorno s: { date, prima (inizio del periodo in corso), cedola(i), rateo, f, manca } oppure { no } */
   function piano(x, s) {
     const fine = day(x.m), f = ['zero', 'single'].includes(x.k) ? 1 : (x.f ?? FREQ[x.c]);
@@ -159,5 +172,5 @@ const RENDIMENTO = (() => {
       peggio.e.dubbio = 'off';
     }
   }
-  return { lordo, valuta, cedole, investi, cedoleAnno, regolamento: c => iso(regolamento(c)), FREQ };
+  return { lordo, valuta, inVigore, cedole, investi, cedoleAnno, regolamento: c => iso(regolamento(c)), FREQ };
 })();

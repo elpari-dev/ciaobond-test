@@ -230,6 +230,72 @@ const prove = {
     assert.equal(await p.isVisible('#drawer'), false);
     assert.equal(new URL(p.url()).hash, '');
   },
+  async 'simulatore: prezzo incerto, vecchio o mancante; cifre italiane; selezione di testo'() {
+    for (const l of ['en', 'it']) {
+      const p = await apri(1280, l, { giorno: '2027-01-02' });
+      const casi = await p.evaluate(() => {
+        const out = [], apriT = x => { history.replaceState(null, '', '#' + x.i); vista(true); };
+        for (const x of vivi.filter(x => !['infl', 'float'].includes(x.k))) {
+          apriT(x);
+          const campo = document.querySelector('#s-p').value, conto = document.querySelector('#esito .tot'), avviso = !!document.querySelector('#esito .avviso');
+          if (!x.p || x.no === 'old') { if (campo || conto) out.push(x.i + ' usa un prezzo vecchio o mancante'); }
+          else if (!campo) out.push(x.i + ' senza prezzo');
+          else if (conto && (avviso !== !!x.dubbio || conto.classList.contains('incerto') !== !!x.dubbio)) out.push(x.i + ' avviso');
+        }
+        const di = g => vivi.find(x => x.k === 'fixed' && g(x))?.i;
+        return { out, incerto: di(x => x.dubbio), vecchio: di(x => x.no === 'old'), manca: di(x => x.no === 'price'), buono: di(x => x.y && !x.dubbio && x.p < 99 && x.u === 'EUR') };
+      });
+      assert.deepEqual(casi.out, []);
+      const vai = i => p.evaluate(i => { history.replaceState(null, '', '#' + i); vista(true); }, i), esito = () => p.innerText('#esito'),
+        colore = () => p.$eval('#esito .tot', e => getComputedStyle(e).color), verde = await p.$eval('.logo b', e => getComputedStyle(e).color);
+      await vai(casi.incerto);
+      assert.ok((await esito()).startsWith(l === 'en' ? 'Uncertain price' : 'Prezzo incerto'));
+      assert.match(await esito(), l === 'en' ? /Indicative result/ : /Risultato indicativo/);
+      assert.doesNotMatch(await esito(), /Gross profit|Guadagno lordo|\+/);
+      assert.notEqual(await colore(), verde);
+      await p.fill('#s-p', l === 'en' ? '97.5' : '97,5'); // col prezzo dell'utente l'avviso sul nostro non serve
+      assert.equal(await p.locator('#esito .avviso').count(), 0);
+      await vai(casi.vecchio);
+      assert.match(await esito(), l === 'en' ? /too old to use/ : /troppo vecchio per usarlo/);
+      await p.fill('#s-p', '97,5');
+      assert.match(await esito(), l === 'en' ? /Purchase cost/ : /Costo d'acquisto/);
+      await vai(casi.manca);
+      assert.match(await esito(), l === 'en' ? /no recent price/ : /prezzo recente/);
+      await vai(casi.buono);
+      assert.equal(await colore(), verde);
+      const risultati = [];
+      for (const s of ['10.000', '10,000', '10000', '10 000']) { await p.fill('#s-a', s); risultati.push(await esito()); assert.equal(await p.getAttribute('[data-v="10000"]', 'aria-pressed'), 'true'); }
+      assert.equal(new Set(risultati).size, 1);
+      assert.doesNotMatch(risultati[0], /not enough|non basta/);
+      await p.click('[data-v="5000"]');
+      assert.equal(await p.inputValue('#s-a'), l === 'en' ? '5,000' : '5.000');
+      // si seleziona del testo nel pannello e si rilascia fuori: resta aperto; un clic fuori lo chiude ancora
+      const b = await p.locator('#s-a').boundingBox();
+      await p.mouse.move(b.x + 60, b.y + 20); await p.mouse.down(); await p.mouse.move(600, b.y + 20, { steps: 4 }); await p.mouse.up();
+      await p.waitForTimeout(100);
+      assert.ok(await p.isVisible('#drawer'));
+      await p.mouse.click(8, 400);
+      await p.waitForTimeout(150);
+      assert.equal(await p.isVisible('#drawer'), false);
+      assert.deepEqual(p.errori, []);
+    }
+  },
+  async 'cedole nel tempo: lista e pannello cambiano il giorno giusto'() {
+    await Promise.all([
+      ['2027-03-04', 'IT0005583486', '3.25%', 'Step-up, then 4%'], ['2027-03-05', 'IT0005583486', '4%', 'Fixed'],
+      ['2027-05-13', 'IT0005594483', '3.35%', 'Step-up, then 3.9%'], ['2027-05-14', 'IT0005594483', '3.9%', 'Fixed'],
+      ['2027-01-02', 'IT0005672024', '2.6%', 'Step-up, then 3.1%, 4%'],
+      ['2027-04-14', 'IT0005534984', '3.705%', 'Floating, resets every 6 months'], ['2027-04-15', 'IT0005534984', 'Not available', 'Floating']
+    ].map(async ([giorno, i, ced, tipo]) => {
+      const p = await apri(1280, 'en', { giorno, coda: '#' + i }), righe = (await p.innerText('#drawer .dati')).split('\n').map(s => s.trim());
+      assert.equal(righe[righe.indexOf('Coupon type') + 1], tipo, giorno + i);
+      assert.equal(righe[righe.indexOf('Coupon') + 1], ced, giorno + i);
+      await p.keyboard.press('Escape');
+      await p.fill('#q', i);
+      assert.match(await p.innerText('.tab .r'), new RegExp('EUR\\s+' + ced.replace('.', '\\.')), giorno + i);
+      assert.deepEqual(p.errori, []);
+    }));
+  },
   async 'pannello: ogni titolo, nelle due lingue, senza buchi ne\' testi fuori posto'() {
     await Promise.all([[1280, 'en'], [320, 'it']].map(async ([w, l]) => {
       const p = await apri(w, l);
@@ -250,8 +316,8 @@ const prove = {
       assert.deepEqual(p.errori, []);
     }));
   },
-  async 'pannello: simulatore, calendario, copia'() {
-    const p = await apri(1280, 'en', { coda: '#IT0005633794', permissions: ['clipboard-read', 'clipboard-write'] }), conto = () => p.innerText('#esito');
+  async 'pannello: simulatore e calendario'() {
+    const p = await apri(1280, 'en', { coda: '#IT0005633794' }), conto = () => p.innerText('#esito');
     const soldi = v => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(v);
     await p.fill('#s-d', '2027-01-04');
     await p.fill('#s-p', '99.955');
@@ -268,9 +334,7 @@ const prove = {
     assert.match(await conto(), /Too close to maturity/);
     assert.match(await p.innerText('#drawer table'), /25 Feb 2027\s+1\.275/);
     assert.match(await p.innerText('#drawer'), /Twice a year/);
-    await p.click('#copia');
-    await p.waitForFunction(() => document.querySelector('#copia').textContent === 'Copied');
-    assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'IT0005633794');
+    assert.equal(await p.innerText('#drawer .isin'), 'IT0005633794');
     assert.deepEqual(p.errori, []);
   },
   async 'lingua e filtri: dal browser, ricordati, nell\'indirizzo'() {

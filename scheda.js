@@ -5,17 +5,30 @@ let dovEro = 0, // scorrimento dell'elenco quando si apre il metodo
   aperto = null, // titolo nel pannello
   spinta = false, // il pannello ha aggiunto una voce alla cronologia: chiudendo si torna indietro
   importo = 10000;
+/** Numero scritto a mano, all'italiana o all'inglese; NaN se non e' chiaro. migliaia: un solo separatore seguito da tre cifre e' delle migliaia
+    (10.000 = diecimila, per le somme) e non dei decimali (99.955, per i prezzi) */
+function numero(testo, migliaia) {
+  const s = testo.replace(/[\s€£$'’]/g, '');
+  if (!/^\d[\d.,]*$/.test(s)) return NaN;
+  const segni = s.replace(/\d/g, ''), ultimo = segni.at(-1),
+    soloMigliaia = segni.length > 1 ? new Set(segni).size === 1 : migliaia && /^[1-9]\d{0,2}[.,]\d{3}$/.test(s);
+  const [intero, decimali = ''] = !ultimo || soloMigliaia ? [s] : [s.slice(0, s.lastIndexOf(ultimo)), s.slice(s.lastIndexOf(ultimo) + 1)];
+  if (/[.,]/.test(intero) && !/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(intero)) return NaN;
+  if (ultimo && !soloMigliaia && (intero.includes(ultimo) || (migliaia && decimali.length > 2))) return NaN;
+  return +`${intero.replace(/[.,]/g, '')}.${decimali || 0}`;
+}
 const voce = (n, v, nota = '') => `<div><dt>${n}</dt><dd>${v}${nota && `<small>${nota}</small>`}</dd></div>`;
 const come = () => `<ul class="metodo">${t.how.map(r => `<li>${r}</li>`).join('')}</ul>`;
 const indietro = () => `<p><a href="#" class="indietro">← ${t.back}</a></p>`;
 const data = s => D.format(new Date(s));
+const somma = v => new Intl.NumberFormat(t.loc, { maximumFractionDigits: 2, useGrouping: 'always' }).format(v);
 const soldi = (v, u) => new Intl.NumberFormat(t.loc, { style: 'currency', currency: u, useGrouping: 'always' }).format(v);
 
 function informazioni(x) {
   const anno = RENDIMENTO.cedoleAnno(x);
   return `<h3>${t.facts}</h3><dl class="dati">${[
     ['ISIN', x.i], [t.country, C.of(x.c)], [t.currency, x.u], [t.type, tipo(x)],
-    x.r !== null && x.k !== 'zero' && [t.coupon, cedola(x)],
+    x.k !== 'zero' && [t.coupon, cedola(x)],
     anno && [t.freq, t.freqs[anno], x.fonte ? '' : t.freqRule],
     x.emesso && [t.issued, data(x.emesso)], [t.maturity, data(x.m), resta(x)],
     x.p && [t.price, P.format(x.p)], x.t && [t.upd, quando(x), vecchio(x) ? fa(x) : '']
@@ -24,28 +37,33 @@ function informazioni(x) {
 function simulatore(x) {
   const no = { infl: 'inflation', float: 'floating' }[x.k];
   if (no) return `<h3>${t.sim}</h3><p>${t.whyNo[no]} ${t.simNo}</p>`;
-  return `<h3>${t.sim}</h3><form id="sim" novalidate><label>${t.amount} (${x.u})<input id="s-a" type="number" inputmode="decimal" min="0" step="any" value="${importo}"></label>
+  // Un prezzo vecchio non si propone: lo scrive chi compra
+  const p = x.p && x.no !== 'old' ? x.p : null;
+  return `<h3>${t.sim}</h3><form id="sim" novalidate><label>${t.amount} (${x.u})<input id="s-a" type="text" inputmode="decimal" autocomplete="off" value="${somma(importo)}"></label>
 <div class="tagli">${IMPORTI.map(v => `<button type="button" class="btn" data-v="${v}">${new Intl.NumberFormat(t.loc, { style: 'currency', currency: x.u, maximumFractionDigits: 0, useGrouping: 'always' }).format(v)}</button>`).join('')}</div>
-<div class="due"><label>${t.buyPrice}<input id="s-p" type="number" inputmode="decimal" min="0" step="any" value="${x.p ?? ''}"></label><label>${t.buyDate}<input id="s-d" type="date" min="${OGGI}" max="${x.m}" value="${OGGI}"></label></div></form>
+<div class="due"><label>${t.buyPrice}<input id="s-p" type="text" inputmode="decimal" autocomplete="off" value="${p ? P.format(p) : ''}"></label><label>${t.buyDate}<input id="s-d" type="date" min="${OGGI}" max="${x.m}" value="${OGGI}"></label></div></form>
 <div id="esito" aria-live="polite"></div><p class="hint">${t.simNote}</p>`;
 }
 function calcola() {
   const x = aperto, box = $('#esito');
   if (!x || !box) return;
-  const a = $('#s-a').valueAsNumber, p = $('#s-p').valueAsNumber, d = $('#s-d').value;
+  const a = numero($('#s-a').value, true), p = numero($('#s-p').value, false), d = $('#s-d').value;
   document.querySelectorAll('.tagli button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === a));
   if (a > 0) importo = a;
+  if (!$('#s-p').value.trim() && (!x.p || x.no === 'old')) { box.innerHTML = `<p class="motivo">${x.p ? f(t.simOld, { p: P.format(x.p), d: quando(x) }) : t.simNoPrice}</p>`; return; }
   const r = a > 0 && p > 0 && d >= OGGI ? RENDIMENTO.investi(x, a, p, d, LOTTO) : { no: 'input' };
   if (r.no) { box.innerHTML = `<p class="motivo">${t.simWhy[r.no]}</p>`; return; }
   const s = v => soldi(v, x.u);
   if (!r.nominale) { box.innerHTML = `<p class="motivo">${f(t.simMin, { l: s(LOTTO), s: s(r.minimo) })}</p>`; return; }
-  box.innerHTML = `<dl class="conto">${[
+  // L'avviso vale per il nostro prezzo: se l'utente ne scrive un altro, il conto e' sul suo
+  const incerto = x.dubbio && Math.abs(p - x.p) < 0.001;
+  box.innerHTML = `${incerto ? `<div class="avviso"><b>${t.unsure}</b><p>${t.simUnsure}</p></div>` : ''}<dl class="conto">${[
     [t.nominal, s(r.nominale), r.resto >= 0.01 ? f(t.rest, { s: s(r.resto) }) : ''],
     [t.cost, s(r.costo), f(t.costNote, { a: s(r.rateo), d: data(r.regola) })],
     [t.coupons, s(r.cedole), r.quante ? (r.quante === 1 ? t.pay1 : f(t.pays, { n: r.quante })) : t.noCoupons],
     [t.redeem, s(r.nominale), data(x.m)],
     [t.proceeds, s(r.incassi)]
-  ].map(v => voce(...v)).join('')}<div class="tot${r.utile < 0 ? ' perdita' : ''}"><dt>${r.utile < 0 ? t.loss : t.profit}</dt><dd>${(r.utile > 0 ? '+' : '') + s(r.utile)}</dd></div></dl>`;
+  ].map(v => voce(...v)).join('')}<div class="tot${incerto ? ' incerto' : r.utile < 0 ? ' perdita' : ''}"><dt>${incerto ? t.result : r.utile < 0 ? t.loss : t.profit}</dt><dd>${(r.utile > 0 && !incerto ? '+' : '') + s(r.utile)}</dd></div></dl>`;
 }
 function calendario(x) {
   const titolo = `<h3>${t.schedule}</h3>`;
@@ -65,7 +83,7 @@ function pannello(x) {
   const y = rende(x),
     note = y ? [x.dubbio && t.why[x.dubbio]].filter(Boolean) : [t.whyNo[x.no]],
     avvisi = [...t.info, vicino(x) && y && t.why.near, x.u !== 'EUR' && f(t.why.fx, { u: x.u })].filter(Boolean);
-  return `<button class="chiudi" aria-label="${t.close}">×</button><div class="cima"><h2 id="d-nome" tabindex="-1">${nome(x)}</h2><p>${C.of(x.c)} · ${t.gov}</p><p class="isin">${x.i} <button class="testo" id="copia">${t.copy}</button><span class="sr" role="status" id="copiato"></span></p></div>
+  return `<button class="chiudi" aria-label="${t.close}">×</button><div class="cima"><h2 id="d-nome" tabindex="-1">${nome(x)}</h2><p>${C.of(x.c)} · ${t.gov}</p><p class="isin">${x.i}</p></div>
 <section><div class="capo"><div><p class="etichetta">${t.ytm}</p><p class="resa${y ? '' : ' senza'}">${y ?? perche(x)}</p></div>${x.p ? `<div class="prezzo"><p class="etichetta">${t.price100}</p><p><b>${P.format(x.p)}</b></p></div>` : ''}</div>${y && x.dubbio ? `<p class="badge">${t.unsure}</p>` : ''}${note.map(n => `<p class="motivo">${n}</p>`).join('')}</section>
 <section>${informazioni(x)}</section><section>${simulatore(x)}</section><section>${calendario(x)}</section>
 <section><details class="come"><summary>${t.important}</summary><ul>${avvisi.map(a => `<li>${a}</li>`).join('')}</ul><p><a href="#${METODO}">${t.nav[1]}</a></p></details></section>`;
@@ -107,7 +125,12 @@ function chiudi() {
   history.replaceState(null, '', location.pathname + location.search);
   vista(true);
 }
+// Chi seleziona del testo nel pannello e rilascia il mouse fuori non voleva chiuderlo
+let premutoDentro = false;
+document.addEventListener('pointerdown', e => { premutoDentro = !!e.target.closest('#drawer'); });
 document.addEventListener('click', e => {
+  const daDentro = premutoDentro;
+  premutoDentro = false;
   const riga = e.target.closest('a.r');
   if (riga && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
     e.preventDefault();
@@ -120,13 +143,9 @@ document.addEventListener('click', e => {
   if (!aperto) return;
   if (e.target.closest('.chiudi')) return chiudi();
   const taglio = e.target.closest('.tagli button');
-  if (taglio) { $('#s-a').value = taglio.dataset.v; return calcola(); }
-  if (e.target.id === 'copia') {
-    const { i } = aperto, b = e.target, esito = s => { b.textContent = s; $('#copiato').textContent = s; };
-    return void Promise.resolve().then(() => navigator.clipboard.writeText(i)).then(() => esito(t.copied), () => esito(t.copyNo));
-  }
+  if (taglio) { $('#s-a').value = somma(+taglio.dataset.v); return calcola(); }
   // un clic fuori chiude; i collegamenti verso altre pagine fanno gia' da soli
-  if (e.target.isConnected && !e.target.closest('#drawer,a[href]')) chiudi();
+  if (!daDentro && e.target.isConnected && !e.target.closest('#drawer,a[href]')) chiudi();
 });
 document.addEventListener('input', e => { if (e.target.closest('#sim')) calcola(); });
 document.addEventListener('submit', e => e.preventDefault());
